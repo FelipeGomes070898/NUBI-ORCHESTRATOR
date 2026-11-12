@@ -1,0 +1,2 @@
+Cérebro treinado da Nubi (pesos da rede de picos, memória de padrões, o que ela estudou/aprendeu e a linguagem neural).
+A Nubi carrega esta pasta sozinha. Para usar outra: python -m nubi --home PASTA  (ou a variável NUBI_HOME).

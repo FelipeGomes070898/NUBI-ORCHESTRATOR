@@ -1,0 +1,74 @@
+"""Nubi no terminal:  python -m nubi   (só CPU, sem painel, sem GPU)."""
+from __future__ import annotations
+
+import argparse
+import os
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="nubi", description="Nubi — rede neural de picos (SNN) com aprendizado por reforço")
+    ap.add_argument("--neurons", type=int, default=800, help="neurônios ao criar a Nubi pela 1ª vez (250 a 1000)")
+    ap.add_argument("--study", default="", metavar="PASTA", help="estuda o código/README dessa pasta e sai")
+    ap.add_argument("--say", default="", help="diz uma frase, mostra a resposta e sai")
+    ap.add_argument("--home", default="", help="pasta do cérebro (ex.: uma pasta do Google Drive sincronizada)")
+    ap.add_argument("--force", action="store_true", help="aprendizado FORÇADO: treina até acertar tudo que foi ensinado e sai")
+    ap.add_argument("--lang", nargs="?", const="", default=None, metavar="ARQUIVO_OU_PASTA", help="treina a linguagem neural (opcional: com mais texto de .txt/.md de um arquivo ou pasta) e sai")
+    ap.add_argument("--write", default="", metavar="TEMA", help="escreve algumas frases sobre o tema com a linguagem neural e sai")
+    ap.add_argument("--export", default="", help="salva o cérebro num .zip e sai")
+    ap.add_argument("--import", dest="import_", default="", help="troca o cérebro por um .zip exportado")
+    a = ap.parse_args(argv)
+    from pathlib import Path
+    from .brain import Nubi
+    if a.home:
+        os.environ["NUBI_HOME"] = str(a.home)
+    if a.import_:
+        n = Nubi.import_zip(a.import_)
+        print(f"Cérebro importado: {n.summary()['neurons']} neurônios, {n.summary()['labels']} rótulos. Pasta: {n.dir}")
+        return 0
+    n = Nubi(n_neurons=max(250, min(1000, a.neurons)))
+    if a.export:
+        print("Cérebro salvo em", n.export_zip(a.export))
+        return 0
+    sm = n.summary()
+    print(f"Nubi: {sm['neurons']} neurônios, {sm['synapses']} sinapses, {sm['labels']} rótulos, {sm['cards']} trechos estudados. (dados em {n.dir})")
+    if a.force:
+        from .force import format_report
+        print(format_report(n.force()))
+        return 0
+    if a.lang is not None:
+        extra = []
+        if a.lang:
+            src = Path(a.lang)
+            for f in ([src] if src.is_file() else sorted(list(src.rglob("*.txt")) + list(src.rglob("*.md")))):
+                extra.append(f.read_text(encoding="utf-8", errors="replace"))
+        n.corpus_extra = extra
+        r = n.train_language(epochs=60)
+        print(r if not r.get("ok") else f"Linguagem neural: {r['tokens']} palavras, vocabulário {r['vocab']}, {r['epochs']} épocas, perplexidade de treino {r['train_ppl']}, de validação {r['val_ppl']}.")
+        return 0
+    if a.write:
+        if n.lm is None:
+            n.train_language(epochs=60)
+        print(n.speak(a.write) or "Ainda não tenho texto para treinar a linguagem (use --study PASTA ou --lang ARQUIVO).")
+        return 0
+    if a.study:
+        r = n.study(Path(a.study))
+        print(f"  {r['stage']}: {r.get('cards', 0)} trechos lidos, {r.get('trained', 0)} usados no treino, {r.get('seconds', 0)} s")
+        return 0
+    if a.say:
+        print(n.chat(a.say)["reply"])
+        return 0
+    print("Fale com a Nubi (Enter vazio sai). Ensine: «aprenda: frase => resposta». Corrija: «errado» / «certo».")
+    while True:
+        try:
+            t = input("você> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if not t:
+            break
+        print("nubi>", n.chat(t)["reply"])
+    n.save()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

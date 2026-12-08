@@ -18,6 +18,11 @@ def main(argv=None) -> int:
     ap.add_argument("--teach", default="", metavar="ARQUIVO", help="ensina em lote: um arquivo com «frase => resposta», «frase -> intenção» ou «fato: …» por linha, e sai")
     ap.add_argument("--train", nargs="?", const="", default=None, metavar="PASTA", help="treino completo: estuda a pasta (padrão: este projeto), força o aprendizado, treina a linguagem e avalia")
     ap.add_argument("--rebuild", action="store_true", help="recria a rede do zero e reensina tudo que ela sabia (use depois de mudar a codificação do texto ou as frases de fábrica) e sai")
+    ap.add_argument("--sessao", type=float, default=0.0, metavar="MINUTOS", help="sessão de treino cronometrada: tenta variações e só aceita o que melhora (use com --bench, --cego, --corpus, --log) e sai")
+    ap.add_argument("--bench", default="", metavar="ARQUIVO", help="frases inéditas «frase -> rótulo» usadas para ESCOLHER o que a sessão aceita")
+    ap.add_argument("--cego", default="", metavar="ARQUIVO", help="frases inéditas só para MEDIR no começo e no fim da sessão (nunca entram nas decisões)")
+    ap.add_argument("--corpus", default="", metavar="ARQUIVO_OU_PASTA", help="texto em português extra para a linguagem neural durante a sessão")
+    ap.add_argument("--log", default="", metavar="ARQUIVO", help="onde gravar o registro da sessão (além da tela)")
     ap.add_argument("--export", default="", help="salva o cérebro num .zip e sai")
     ap.add_argument("--import", dest="import_", default="", help="troca o cérebro por um .zip exportado")
     a = ap.parse_args(argv)
@@ -38,6 +43,21 @@ def main(argv=None) -> int:
     if a.force:
         from .force import format_report
         print(format_report(n.force()))
+        return 0
+    if a.sessao > 0:
+        from .sessao import sessao
+        logf = open(a.log, "a", encoding="utf-8") if a.log else None
+
+        def say(msg):
+            print(msg, flush=True)
+            if logf:
+                logf.write(msg + "\n")
+                logf.flush()
+        try:
+            sessao(n, a.sessao, bench=a.bench or None, cego=a.cego or None, corpus=a.corpus or None, log=say)
+        finally:
+            if logf:
+                logf.close()
         return 0
     if a.rebuild:
         r = n.rebuild()

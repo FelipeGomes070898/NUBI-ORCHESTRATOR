@@ -198,3 +198,59 @@ def test_the_benchmark_reports_how_often_it_is_right_when_it_decides_to_act(tmp_
     txt = format_eval({"examples": 1, "labels": 1, "cards": 0, "synapses": 1, "seconds": 0, "net": 1, "full": 1, "paraphrases": 0, "paraphrase": 1, "mood": 1,
                        "language": None, "by_kind": {}, "wrong": [], "bench": r})
     assert "Quando ela se arrisca a agir" in txt
+
+
+# ------------------------------------------------------------------ sessão de treino cronometrada
+def test_a_snapshot_undoes_a_round_that_made_things_worse(tmp_path):
+    from nubi.sessao import restore, snapshot
+    n = Nubi(tmp_path / "nb")
+    s = snapshot(n)
+    w, labels, mem, cards = n.net.w.copy(), len(n.labels), len(n.mem), len(n.cards)
+    n.teach("uma frase nova qualquer sobre bolo de cenoura", "custom:bolo", kind="custom", response="receita")
+    n.chat("aprenda que o bolo de cenoura leva três ovos")
+    assert len(n.labels) == labels + 2 and not (n.net.w == w).all()           # a resposta ensinada e o rótulo de memória dos fatos
+    restore(n, s)
+    assert (n.net.w == w).all() and len(n.labels) == labels and len(n.mem) == mem and len(n.cards) == cards
+    assert n.label_index("custom:bolo") is None
+    assert n.chat("oi")["label"] == "saudacao", "continua funcionando depois de desfazer"
+
+
+def test_a_variant_phrase_can_point_to_an_existing_answer_without_spending_a_label(tmp_path):
+    n = Nubi(tmp_path / "nb")
+    n.chat("aprenda: como exporto o cérebro => Use --export.")
+    labels = len(n.labels)
+    arq = tmp_path / "v.txt"
+    arq.write_text("quero levar a minha nubi para outro pc -> custom:como-exporto-o-cerebro\ncomo mando a nubi para outra máquina -> custom:como-exporto-o-cerebro\n", encoding="utf-8")
+    r = teach_file(n, arq)
+    assert r["variants"] == 2 and len(n.labels) == labels
+    assert n.think("quero levar a minha nubi para outro pc", kinds=("custom",))["label"] == "custom:como-exporto-o-cerebro"
+
+
+def test_a_short_session_keeps_only_what_improves_and_never_reads_the_blind_set_to_decide(tmp_path):
+    from nubi.sessao import sessao
+    n = Nubi(tmp_path / "nb")
+    dev = tmp_path / "dev.txt"
+    dev.write_text("olá, tudo certo por aí -> saudacao\nme mostre as opções -> ajuda\nquem é você afinal -> quem_e\ncomo está o maestro -> status\n", encoding="utf-8")
+    cego = tmp_path / "cego.txt"
+    cego.write_text("bom dia, tudo bem -> saudacao\nlista os meus projetos -> projetos\n", encoding="utf-8")
+    linhas = []
+    r = sessao(n, minutes=1.2, bench=dev, cego=cego, log=linhas.append, min_round_seconds=15)
+    assert r["ok"] and r["rounds"] >= 1 and r["end"]["score"] >= r["start"]["score"] - 1e-9, "a sessão nunca termina pior do que começou"
+    assert r["blind_before"]["n"] == 2 and r["blind_after"]["n"] == 2
+    txt = "\n".join(linhas)
+    assert "ponto de partida" in txt and "CEGO (antes)" in txt and "CEGO (depois)" in txt and "fim:" in txt
+    assert all(("CEGO" not in x) for x in linhas if "rodada" in x), "o conjunto cego não aparece nas rodadas"
+    assert n.stats["sessions"] == 1 and Nubi(tmp_path / "nb").chat("oi")["label"] == "saudacao"
+
+
+def test_cli_session_writes_a_log_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("NUBI_HOME", str(tmp_path / "cerebro"))
+    log = tmp_path / "sessao.log"
+    assert main(["--sessao", "0.3", "--log", str(log)]) == 0
+    assert "Sessão de 0.3 min" in capsys.readouterr().out and "ponto de partida" in log.read_text(encoding="utf-8")
+
+
+def test_a_fact_line_that_mentions_an_arrow_is_still_a_fact():
+    got = parse_lessons("fato: ensine com frase => resposta ou frase -> intenção\nfato: outra coisa -> aqui também\nfrase solta -> ajuda\n")
+    assert got[0] == ("fact", "ensine com frase => resposta ou frase -> intenção", "")
+    assert got[1] == ("fact", "outra coisa -> aqui também", "") and got[2] == ("pair", "frase solta", "ajuda")

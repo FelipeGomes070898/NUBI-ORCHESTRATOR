@@ -1,0 +1,155 @@
+# Jeitos novos de pedir cada coisa. Formato: frase -> rótulo existente (intenção ou resposta ensinada) · fato: texto
+# Escritas sem olhar os benchmarks; o script de verificação remove o que ficar parecido com eles.
+# --- saudacao
+olá, como você está -> saudacao
+e aí, como vai -> saudacao
+boa tarde, tudo bem -> saudacao
+oi nubi, bom te ver -> saudacao
+fala aí -> saudacao
+bom dia, tudo certo -> saudacao
+boa noite, como foi o seu dia -> saudacao
+opa, tudo bem -> saudacao
+alô nubi -> saudacao
+ei nubi, firmeza -> saudacao
+oi, cheguei -> saudacao
+bom dia, pessoal -> saudacao
+# --- quem_e
+você é um robô -> quem_e
+qual é a sua natureza -> quem_e
+você é um programa de computador -> quem_e
+descreva a si mesma -> quem_e
+como você foi construída -> quem_e
+você tem neurônios de verdade -> quem_e
+como funciona o seu raciocínio -> quem_e
+quem é você afinal -> quem_e
+o que você tem dentro de você -> quem_e
+me apresente a nubi -> quem_e
+você entende o que eu falo -> quem_e
+# --- ajuda
+que tipo de coisa você faz -> ajuda
+o que dá para pedir a você -> ajuda
+quais são as suas habilidades -> ajuda
+me ensine a usar você -> ajuda
+quais as suas funcionalidades -> ajuda
+como eu falo com você -> ajuda
+o que você sabe responder -> ajuda
+tem manual de uso -> ajuda
+me dê um exemplo do que posso pedir -> ajuda
+quais são as opções disponíveis -> ajuda
+socorro nubi -> ajuda
+# --- status
+como estão as coisas no sistema -> status
+o maestro está respondendo -> status
+alguma produção travada -> status
+diga como o sistema está agora -> status
+o sistema caiu -> status
+tudo certo com o servidor -> status
+o que está rodando neste momento -> status
+tem algum erro no sistema -> status
+como anda a fila de produção -> status
+me passe o estado das produções -> status
+o motor está respondendo -> status
+o sistema está saudável -> status
+# --- projetos
+o que eu já fiz até agora -> projetos
+liste os vídeos da minha conta -> projetos
+mostre o histórico de produções -> projetos
+quais vídeos já terminei -> projetos
+me mostre a lista de projetos -> projetos
+abra a lista dos meus vídeos -> projetos
+tenho algum projeto salvo -> projetos
+quero ver o que produzi esta semana -> projetos
+exiba meus últimos trabalhos -> projetos
+quais vídeos estão prontos -> projetos
+# --- criar_video
+faça um vídeo explicando a fotossíntese -> criar_video
+crie um vídeo curto sobre café -> criar_video
+quero um vídeo sobre a história da internet -> criar_video
+produza um vídeo de dois minutos sobre o espaço -> criar_video
+gere um vídeo sobre a segunda guerra -> criar_video
+preciso de um vídeo sobre inteligência artificial -> criar_video
+pode fazer um vídeo sobre o mar -> criar_video
+monte um vídeo contando a vida de santos dumont -> criar_video
+crie para mim um vídeo sobre vulcões -> criar_video
+vamos fazer um vídeo sobre pirâmides -> criar_video
+# --- ideias_thumb
+sugira uma capa chamativa para o vídeo -> ideias_thumb
+preciso de ideias de thumb -> ideias_thumb
+me ajude a pensar na miniatura -> ideias_thumb
+que capa eu uso no vídeo -> ideias_thumb
+monte ideias de thumbnail pro vídeo pronto -> ideias_thumb
+como deixar a miniatura mais clicável -> ideias_thumb
+ideias de imagem de capa -> ideias_thumb
+quero opções de miniatura -> ideias_thumb
+# --- descobrir
+mostre vídeos que bombaram esta semana -> descobrir
+quais vídeos estão explodindo no youtube -> descobrir
+procure vídeos virais de história -> descobrir
+me ache vídeos com mais de um milhão de visualizações -> descobrir
+quero ver tendências do youtube -> descobrir
+pesquise o que viralizou recentemente -> descobrir
+busque vídeos que estão fazendo sucesso -> descobrir
+ache vídeos virais dos últimos dias -> descobrir
+# --- estudar
+leia o código do projeto -> estudar
+estude o código novamente -> estudar
+releia o readme e o código -> estudar
+aprenda o que mudou no sistema -> estudar
+reestude o repositório inteiro -> estudar
+atualize o seu estudo do código -> estudar
+dê uma estudada no código-fonte -> estudar
+analise o código e aprenda -> estudar
+# --- forcar_aprendizado
+treine até errar menos -> forcar_aprendizado
+reforce o aprendizado forçado -> forcar_aprendizado
+rode o treino forçado -> forcar_aprendizado
+force você a acertar tudo -> forcar_aprendizado
+aprendizado forçado, por favor -> forcar_aprendizado
+faça um treino pesado -> forcar_aprendizado
+repita o treino até a rede acertar -> forcar_aprendizado
+# --- treinar_linguagem
+treine sua capacidade de escrever -> treinar_linguagem
+aprenda a falar melhor -> treinar_linguagem
+estude a sua fala neural -> treinar_linguagem
+treine o modelo que escreve frases -> treinar_linguagem
+treine a linguagem com o que você leu -> treinar_linguagem
+melhore o seu texto treinando -> treinar_linguagem
+refaça o treino da linguagem -> treinar_linguagem
+# --- falar
+escreva sobre aprendizado por reforço -> falar
+diga algo sobre a rede de picos -> falar
+fale sobre o que você estudou -> falar
+escreva um trecho sobre neurônios -> falar
+me fale um pouco sobre o sistema -> falar
+redija algo sobre memória -> falar
+conte alguma coisa sobre sinapses -> falar
+escreva sobre o humor da nubi -> falar
+# --- mais jeitos de pedir as respostas já ensinadas
+como faço para exportar o cérebro -> custom:como-exporto-o-cerebro
+quero levar o cérebro para outra máquina -> custom:como-exporto-o-cerebro
+gerar um zip do cérebro como faz -> custom:como-exporto-o-cerebro
+backup do cérebro, como fazer -> custom:como-exporto-o-cerebro
+como copio o cérebro para outro pc -> custom:como-exporto-o-cerebro
+como eu restauro um cérebro salvo -> custom:como-importo-um-cerebro
+carregar um cérebro exportado -> custom:como-importo-um-cerebro
+como uso um zip de cérebro -> custom:como-importo-um-cerebro
+qual a localização do cérebro -> custom:onde-fica-o-seu-cerebro
+onde a nubi guarda o que aprendeu -> custom:onde-fica-o-seu-cerebro
+em que diretório estão os pesos -> custom:onde-fica-o-seu-cerebro
+como testo se você está acertando -> custom:como-vejo-quanto-voce-acerta
+como avalio o seu aprendizado -> custom:como-vejo-quanto-voce-acerta
+qual comando mostra a sua taxa de acerto -> custom:como-vejo-quanto-voce-acerta
+como eu treino você por completo -> custom:como-faco-o-treino-completo
+qual o comando para treinar tudo -> custom:como-faco-o-treino-completo
+como rodar todo o treinamento -> custom:como-faco-o-treino-completo
+# --- fatos do projeto
+fato: o comando python -m nubi --eval ARQUIVO mede o acerto da nubi em frases inéditas escritas à mão
+fato: o comando python -m nubi --rebuild recria a rede do zero e reensina tudo que ela sabia, guardando uma cópia da pasta antiga
+fato: o comando python -m nubi --teach ARQUIVO ensina em lote com uma lição por linha: frase => resposta, frase -> intenção ou fato: texto
+fato: a rede da nubi tem 50 rótulos; quando eles acabam as respostas ensinadas viram cartões de texto encontrados por palavras parecidas
+fato: o aprendizado forçado monta um currículo com tudo que foi ensinado, cria paráfrases e treina a saída da rede em lotes até acertar
+fato: a nubi só age quando a confiança passa de um limiar; abaixo disso ela busca nos trechos estudados ou diz que não sabe
+fato: a memória de padrões guarda a assinatura de picos de cada exemplo e ajuda a decidir quando a rede sozinha ainda erra
+fato: o humor da nubi é aprendido por reforço: ela escolhe um humor para os sensores e recebe recompensa ou punição
+fato: a linguagem neural usa três palavras de contexto, embeddings, uma camada oculta e um trigrama contado no mesmo texto
+fato: para a nubi entender frases novas é preciso ensinar muitos jeitos diferentes de pedir a mesma coisa

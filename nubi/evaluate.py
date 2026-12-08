@@ -126,7 +126,7 @@ def parse_lessons(text: str) -> list[tuple[str, str, str]]:
         if not line or line.startswith("#"):
             continue
         m = FACT.match(line)
-        if m and not ARROW.match(line):
+        if m and (re.match(r"^\s*(?:fato|fact)\s*:", line, re.I) or not ARROW.match(line)):      # «fato: …» é sempre fato, mesmo que cite «=>» ou «->» de exemplo
             out.append(("fact", m.group(1).strip(" ."), ""))
             continue
         m = ARROW.match(line)
@@ -142,9 +142,9 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
     from .actions import INTENT_ALIASES, _slug
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     lessons = parse_lessons(text)
-    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "facts": 0, "cards": 0, "skipped": [], "seconds": 0.0}
+    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "variants": 0, "facts": 0, "cards": 0, "skipped": [], "seconds": 0.0}
     t0 = time.time()
-    intents = {l["name"] for l in n.labels if l["kind"] == "intent"}
+    existing = {l["name"]: l["kind"] for l in n.labels if l["kind"] in ("intent", "custom", "topic")}
     with n.lock:
         for kind, phrase, target in lessons:
             if kind == "fact":
@@ -158,8 +158,11 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
                 got["facts"] += 1
                 continue
             key = T.norm(target).strip(" .!")
-            intent = target if target in intents else INTENT_ALIASES.get(key)
-            if intent:
+            intent = INTENT_ALIASES.get(key)
+            if target in existing:                                            # «frase -> custom:como-exporto-o-cerebro»: mais um jeito de pedir a mesma coisa
+                n.teach(phrase, target, kind=existing[target], passes=passes)
+                got["intents" if existing[target] == "intent" else "variants"] += 1
+            elif intent:
                 n.teach(phrase, intent, kind="intent", passes=passes)
                 got["intents"] += 1
             elif not n.has_room("custom:" + _slug(phrase)):
@@ -176,7 +179,7 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
 
 
 def format_teach(r: dict) -> str:
-    s = f"📚 Lição lida: {r['lines']} linhas → {r['answers']} respostas, {r['intents']} intenções, {r['facts']} fatos ({r['seconds']} s)."
+    s = f"📚 Lição lida: {r['lines']} linhas → {r['answers']} respostas, {r['intents']} intenções, {r.get('variants', 0)} variações de respostas já ensinadas, {r['facts']} fatos ({r['seconds']} s)."
     if r.get("cards"):
         s += f" {r['cards']} resposta(s) foram para a memória de textos porque os rótulos da rede acabaram (a busca as acha por palavras parecidas)."
     if r["skipped"]:

@@ -118,14 +118,28 @@ def _ui_cards(root: Path) -> list[dict]:
     return cards
 
 
-def gather(root: Path) -> list[dict]:
+SKIP_DIRS = {"__pycache__", "node_modules", "venv", "build", "dist", "site-packages"}
+
+
+def _skip(rel: str) -> bool:
+    """Pastas que não são código do projeto (ambientes virtuais, caches, pastas ocultas)."""
+    return any(p in SKIP_DIRS or p.startswith(".") for p in rel.split("/")[:-1])
+
+
+def source_files(root: Path) -> tuple[Path, list[Path]]:
+    """(pacote, módulos .py que a Nubi estuda) de uma pasta: ``archive_studio/`` se existir, senão a pasta toda."""
     root = Path(root)
     pkg = root / "archive_studio" if (root / "archive_studio").is_dir() else root
+    files = [f for f in sorted(pkg.rglob("*.py")) if not _skip(str(f.relative_to(pkg)).replace("\\", "/"))]
+    return pkg, files
+
+
+def gather(root: Path) -> list[dict]:
+    root = Path(root)
+    pkg, files = source_files(root)
     cards = _readme_cards(root / "README.md")
-    for f in sorted(pkg.rglob("*.py")):
+    for f in files:
         rel = str(f.relative_to(pkg)).replace("\\", "/")
-        if "__pycache__" in rel:
-            continue
         cards += _py_cards(f, rel)
     tests = root / "tests"
     if tests.is_dir():
@@ -147,15 +161,18 @@ def gather(root: Path) -> list[dict]:
 def source_hash(root: Path) -> str:
     h = hashlib.sha1()
     root = Path(root)
-    for f in sorted(list((root / "archive_studio").rglob("*.py")) + [root / "README.md"]):
-        if f.exists() and "__pycache__" not in str(f):
+    _pkg, files = source_files(root)
+    for f in files + [root / "README.md"]:
+        if f.exists():
             st = f.stat()
             h.update(f"{f.name}{st.st_size}{int(st.st_mtime)}".encode())
     return h.hexdigest()[:12]
 
 
 def default_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    """Pasta do projeto que a Nubi estuda por padrão: a raiz deste repositório (dentro do Archive Studio, a raiz dele)."""
+    here = Path(__file__).resolve().parents[1]
+    return here.parent if here.name == "archive_studio" else here
 
 
 def _study(nubi, root: Path, max_per_topic: int, epochs: int) -> dict:

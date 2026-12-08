@@ -156,6 +156,55 @@ class FakeStudio:
         return {"id": "novo", "title": idea[:30]}
 
 
+class FakeProviderServer:
+    """Um provedor compatível com OpenAI de mentira (``/v1/models`` e ``/v1/chat/completions``) numa porta livre."""
+
+    def __init__(self, answer="A miniatura é gerada na etapa de crescimento.", status=200):
+        import json
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        srv = self
+        srv.calls = []
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):  # silêncio
+                pass
+
+            def _send(self, code, body):
+                data = json.dumps(body).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                if self.path.endswith("/models"):
+                    return self._send(200, {"data": [{"id": "fake-1"}, {"id": "fake-2"}]})
+                self._send(404, {"error": {"message": "rota desconhecida"}})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0) or b"{}")
+                srv.calls.append((self.headers.get("Authorization", ""), body))
+                if status != 200:
+                    return self._send(status, {"error": {"message": "chave inválida"}})
+                self._send(200, {"choices": [{"message": {"role": "assistant", "content": answer}}]})
+
+        self.httpd = HTTPServer(("127.0.0.1", 0), H)
+        self.port = self.httpd.server_address[1]
+        self.url = f"http://127.0.0.1:{self.port}/v1"
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class Settings:
+    def __init__(self, url="", model="", key="", mode="off"):
+        self.nubi_provider_url, self.nubi_provider_model, self.nubi_provider_key, self.nubi_provider_mode = url, model, key, mode
+
+
 @pytest.fixture()
 def provider():
     p = FakeProviderServer()
@@ -163,3 +212,56 @@ def provider():
     p.stop()
 
 
+def test_with_the_panel_it_reports_status_lists_projects_and_creates_a_video_after_confirmation(nubi):
+    st = FakeStudio(Settings())
+    r = nubi.chat("como está o sistema", st)
+    assert r["label"] == "status" and "Maestro: **up**" in r["reply"] and "Projetos no total: 1" in r["reply"]
+    r = nubi.chat("liste meus projetos", st)
+    assert r["label"] == "projetos" and "O rio roubado" in r["reply"]
+    r = nubi.chat("crie um vídeo sobre a queda do muro de berlim", st)
+    assert r["label"] == "criar_video" and "Posso começar?" in r["reply"] and nubi.pending
+    r = nubi.chat("sim", st)
+    assert "Produção iniciada" in r["reply"] and st.started == ["queda do muro de berlim"] and nubi.pending is None
+    nubi.chat("crie um vídeo sobre a lua", st)
+    assert "cancelei" in nubi.chat("não", st)["reply"] and not st.started[1:]
+
+
+def test_without_the_panel_actions_say_they_need_it(nubi):
+    assert "painel" in nubi.chat("crie um vídeo sobre a lua")["reply"].lower() or nubi.pending
+    assert "painel" in nubi.chat("sim")["reply"].lower()
+    assert "painel" in nubi.chat("pesquise vídeos virais recentes")["reply"].lower()
+
+
+def test_the_provider_speaks_openai_and_errors_are_explained(provider):
+    p = Provider(provider.url, api_key="segredo", model="fake-1")
+    assert p.models() == ["fake-1", "fake-2"]
+    assert "miniatura" in p.chat([{"role": "user", "content": "oi"}])
+    assert provider.calls[0][0] == "Bearer segredo" and provider.calls[0][1]["model"] == "fake-1"
+    with pytest.raises(ProviderError, match="Escolha o modelo"):
+        Provider(provider.url).chat([])
+    bad = FakeProviderServer(status=401)
+    try:
+        with pytest.raises(ProviderError, match="401"):
+            Provider(bad.url, model="x").chat([{"role": "user", "content": "oi"}])
+    finally:
+        bad.stop()
+    with pytest.raises(ProviderError, match="Não consegui falar"):
+        Provider("http://127.0.0.1:1/v1").models()
+
+
+def test_in_auto_mode_the_provider_answers_what_the_net_does_not_know_and_a_thumbs_up_teaches_it(nubi, provider):
+    st = FakeStudio(Settings(provider.url, "fake-1", "k", "auto"))
+    r = nubi.chat("qual é a capital da frança?", st)
+    assert r["kind"] == "provider" and "miniatura" in r["reply"] and nubi.stats.get("provider_calls") == 1
+    assert "Aprendi essa resposta" in nubi.chat("certo", st)["reply"]
+    r = nubi.chat("qual é a capital da frança?", st)                   # agora responde sozinha, sem o provedor
+    assert r["kind"] == "custom" and r["reply"].startswith("A miniatura") and nubi.stats["provider_calls"] == 1
+    assert nubi.chat("oi", st)["label"] == "saudacao", "o que a rede já sabe não vai ao provedor"
+
+
+def test_a_question_about_forced_learning_is_answered_not_executed(nubi):
+    before = nubi.stats.get("forced", 0)
+    r = nubi.chat("como funciona o aprendizado forçado?")
+    assert nubi.stats.get("forced", 0) == before and "Aprendizado forçado:" not in r["reply"]
+    r = nubi.chat("como funciona o treino da linguagem?")
+    assert "Treinei minha linguagem" not in r["reply"]

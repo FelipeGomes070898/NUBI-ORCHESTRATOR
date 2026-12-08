@@ -1,0 +1,22 @@
+# Lições da Nubi: uma por linha. Ensine com:  python -m nubi --teach licoes/nubi.txt   e depois  python -m nubi --force
+#   frase => resposta      ela responde isso quando você disser a frase (ou algo parecido)
+#   frase -> intenção      a frase significa uma intenção dela (saudacao, ajuda, status, quem_e, estudar, falar…)
+#   fato: texto            um fato que ela guarda e encontra quando você perguntar
+# Cada «=>» usa um rótulo da rede (ela tem 50; veja quantos sobram em --eval). Fatos não gastam rótulo.
+
+como exporto o cérebro => Rode «python -m nubi --export cerebro.zip»: o arquivo leva a rede (brain.npz), a memória de padrões, o que aprendi (mind.json) e a linguagem neural (lm.npz). Em outro computador: «python -m nubi --import cerebro.zip».
+como importo um cérebro => «python -m nubi --import cerebro.zip» troca o meu cérebro pelo do arquivo e guarda a pasta antiga com o sufixo «antes_da_importacao».
+onde fica o seu cérebro => Na pasta cerebro/ ao lado do código (ou na pasta de NUBI_HOME / --home, se você definir). São quatro arquivos: brain.npz, memory.npz, mind.json e lm.npz.
+como te ensino muitas coisas de uma vez => Escreva um arquivo com uma lição por linha («frase => resposta», «frase -> intenção» ou «fato: …») e rode «python -m nubi --teach ARQUIVO». Depois «--force» para eu acertar tudo com folga.
+como vejo quanto você acerta => Rode «python -m nubi --eval» ou me diga «avalie-se»: mostro o acerto só da rede de picos, das paráfrases que nunca vi, do humor e a perplexidade da minha linguagem.
+como faço o treino completo => «python -m nubi --train» estuda este projeto, força o aprendizado, treina a linguagem neural e avalia; «--train PASTA» estuda outra pasta.
+o que é o aprendizado forçado => É o treino até acertar: monto o currículo com tudo que me ensinaram, crio paráfrases, treino a saída da rede em lotes por centenas de épocas e, se precisar, crio sinapses novas. Rode «--force» ou diga «force o aprendizado».
+como te corrijo => Logo depois de uma resposta diga «errado» (enfraqueço o caminho que usei) ou «certo» (reforço). Para ensinar o certo: «aprenda: frase => resposta».
+tchau -> saudacao
+até mais -> saudacao
+me conta sobre você -> quem_e
+fato: a Nubi é uma rede neural de picos (SNN) com 800 neurônios e mais de 60 mil sinapses que roda só com CPU, em numpy
+fato: o aprendizado da Nubi tem quatro jeitos: ensino, reforço, STDP e estudo do código-fonte
+fato: a linguagem neural da Nubi é um modelo de 3 palavras de contexto treinado no que ela estudou; quanto mais texto em português você der com --lang, melhor ela escreve
+fato: o humor da Nubi (ALERTA, COMEMORAR, OBSERVAR, DESCANSAR) é aprendido por reforço a partir dos sensores
+fato: o provedor de IA é opcional e se configura com NUBI_PROVIDER_URL, NUBI_PROVIDER_MODEL, NUBI_PROVIDER_KEY e NUBI_PROVIDER_MODE

@@ -1,0 +1,133 @@
+"""Avaliação e ensino em lote da Nubi: medir quanto ela acerta e ensinar muitas frases de uma vez (um arquivo de texto).
+
+* ``evaluate``: prova a rede de picos sozinha (sem a memória de padrões) em tudo que foi ensinado, em paráfrases que ela nunca viu,
+  o humor aprendido por reforço, a decisão completa (rede + memória) e a perplexidade da linguagem neural. É o «boletim» para saber
+  se um treino melhorou ou piorou alguma coisa.
+* ``teach_file``: lê um arquivo com uma lição por linha:
+      frase => resposta            (ela responde isso quando você disser a frase)
+      frase -> intenção            (a frase significa uma intenção dela: status, ajuda, saudacao…)
+      fato: texto                  (um fato que ela guarda e acha depois)
+      # comentário                 (ignorado)
+  Depois de uma lição grande vale rodar o aprendizado forçado (``--force``) para a rede acertar tudo.
+"""
+from __future__ import annotations
+
+import re
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import text as T
+
+ARROW = re.compile(r"^\s*(.+?)\s*(=>|->|→)\s*(.+?)\s*$")
+FACT = re.compile(r"^\s*(?:fato|fact|saiba que|aprenda que)\s*:?\s+(.+?)\s*$", re.I)
+
+
+def evaluate(n, chat_sample: int = 0) -> dict:
+    """Mede o aprendizado atual. Não altera a rede (``think`` com ``record=False``)."""
+    from .force import KINDS, _evaluate, curriculum, mood_accuracy, variants
+    t0 = time.time()
+    with n.lock:
+        ex = curriculum(n)
+        rt = np.random.default_rng(10_000)
+        seen = {t for t, _l, _k in ex}
+        test = [(v, lab, kind) for (t, lab, kind) in ex for v in variants(t, rt, 1) if v not in seen]
+        out = {"ok": True, "examples": len(ex), "paraphrases": len(test), "labels": len(n.labels), "cards": len(n.cards), "synapses": int(n.net.synapses)}
+        if ex:
+            acc, fails = _evaluate(n, ex)
+            gen, _g = _evaluate(n, test)
+            by_kind: dict[str, list] = {}
+            for t, lab, kind in ex:
+                by_kind.setdefault(kind, []).append((t, lab, kind))
+            full = sum(n.think(t, kinds=KINDS, record=False)["label"] == lab for t, lab, _k in ex) / len(ex)
+            out.update(net=round(acc, 3), paraphrase=round(gen, 3), full=round(full, 3),
+                       by_kind={k: round(_evaluate(n, v)[0], 3) for k, v in by_kind.items()},
+                       wrong=[{"text": t[:70], "should": lab, "got": pred} for t, lab, _k, pred in fails[:8]])
+        else:
+            out.update(net=None, paraphrase=None, full=None, by_kind={}, wrong=[])
+        out["mood"] = round(mood_accuracy(n), 2)
+        out["language"] = dict(n.lm.stats) if n.lm is not None else None
+        out["seconds"] = round(time.time() - t0, 1)
+    n.stats["evaluated"] = n.stats.get("evaluated", 0) + 1
+    n.stats["last_eval"] = {k: out[k] for k in ("net", "paraphrase", "full", "mood", "examples") if k in out}
+    return out
+
+
+def format_eval(r: dict) -> str:
+    pct = lambda x: "—" if x is None else f"{round(x * 100)} %"  # noqa: E731
+    s = (f"📊 Avaliação: {r['examples']} exemplos ensinados, {r['labels']} rótulos, {r['cards']} trechos, {r['synapses']} sinapses ({r['seconds']} s).\n"
+         f"• Acerto só com a rede de picos: **{pct(r['net'])}** · rede + memória de padrões: **{pct(r['full'])}**\n"
+         f"• Paráfrases que ela nunca viu ({r['paraphrases']}): **{pct(r['paraphrase'])}** · Humor (reforço): {pct(r['mood'])}")
+    if r.get("by_kind"):
+        s += "\n• Por tipo: " + ", ".join(f"{k} {pct(v)}" for k, v in sorted(r["by_kind"].items()))
+    lm = r.get("language")
+    if lm:
+        s += f"\n• Linguagem neural: {lm.get('tokens')} palavras, vocabulário {lm.get('vocab')}, perplexidade de treino {lm.get('train_ppl')}, de validação {lm.get('val_ppl')}"
+    else:
+        s += "\n• Linguagem neural: ainda não treinada (use --lang ou «treine a linguagem»)"
+    if r.get("wrong"):
+        s += "\n• Ainda erra: " + "; ".join(f"«{w['text']}» (deveria ser {w['should']}, deu {w['got']})" for w in r["wrong"][:4])
+    return s
+
+
+def parse_lessons(text: str) -> list[tuple[str, str, str]]:
+    """Linhas do arquivo → (tipo, frase, alvo). Tipos: ``pair`` (frase, resposta/intenção) e ``fact`` (fato, '')."""
+    out = []
+    for line in text.splitlines():
+        line = line.strip().lstrip("﻿")
+        if not line or line.startswith("#"):
+            continue
+        m = FACT.match(line)
+        if m and not ARROW.match(line):
+            out.append(("fact", m.group(1).strip(" ."), ""))
+            continue
+        m = ARROW.match(line)
+        if m:
+            out.append(("pair", m.group(1).strip(" \"“”'"), m.group(3).strip(" \"“”'")))
+            continue
+        out.append(("fact", line.strip(" ."), ""))
+    return out
+
+
+def teach_file(n, path: Path, passes: int = 3) -> dict:
+    """Ensina tudo que está no arquivo (uma lição por linha). Devolve o que aprendeu de cada tipo."""
+    from .actions import INTENT_ALIASES, _slug
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    lessons = parse_lessons(text)
+    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "facts": 0, "skipped": [], "seconds": 0.0}
+    t0 = time.time()
+    intents = {l["name"] for l in n.labels if l["kind"] == "intent"}
+    with n.lock:
+        for kind, phrase, target in lessons:
+            if kind == "fact":
+                if len(T.tokens(phrase)) < 2:
+                    got["skipped"].append(phrase[:40])
+                    continue
+                n.cards.append({"id": f"fato{len(n.cards)}{int(time.time() * 1000)}", "topic": "memoria", "kind": "fato", "title": phrase[:60], "text": phrase, "ref": "ensinado por você"})
+                n._learn_vocab(phrase)
+                n.teach(phrase, "topic:memoria", kind="topic", desc="O que você me ensinou", passes=passes)
+                got["facts"] += 1
+                continue
+            key = T.norm(target).strip(" .!")
+            intent = target if target in intents else INTENT_ALIASES.get(key)
+            if intent:
+                n.teach(phrase, intent, kind="intent", passes=passes)
+                got["intents"] += 1
+            else:
+                n.teach(phrase, "custom:" + _slug(phrase), kind="custom", desc=phrase[:60], response=target, passes=passes)
+                n._learn_vocab(phrase)
+                got["answers"] += 1
+    got["seconds"] = round(time.time() - t0, 1)
+    n.stats["taught_files"] = n.stats.get("taught_files", 0) + 1
+    n._autosave()
+    return got
+
+
+def format_teach(r: dict) -> str:
+    s = f"📚 Lição lida: {r['lines']} linhas → {r['answers']} respostas, {r['intents']} intenções, {r['facts']} fatos ({r['seconds']} s)."
+    if r["skipped"]:
+        s += f" Pulei {len(r['skipped'])} linha(s) curtas demais: " + "; ".join(f"«{x}»" for x in r["skipped"][:3])
+    if r["lines"]:
+        s += "\nDica: rode o aprendizado forçado (--force ou «force o aprendizado») para a rede acertar tudo isso com folga."
+    return s

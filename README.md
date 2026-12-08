@@ -6,16 +6,42 @@ Extraída do **Archive Studio AI** em 01/11/2026. Roda **sozinha**, só com CPU 
 pip install -r requirements.txt
 python -m nubi                      # conversa no terminal
 python -m nubi --say "oi"           # uma frase e sai
+python -m nubi --train              # TREINO COMPLETO: estuda este projeto, força o aprendizado, treina a linguagem e avalia
+python -m nubi --train PASTA        # o mesmo, estudando outra pasta (o código/README do seu projeto)
+python -m nubi --teach licoes/nubi.txt  # ensina em lote: um arquivo com uma lição por linha (veja abaixo)
+python -m nubi --eval               # boletim: quanto ela acerta (rede sozinha, paráfrases inéditas, humor, linguagem)
 python -m nubi --study PASTA        # estuda o código/README de uma pasta
-python -m nubi --home ~/Drive/nubi  # cérebro numa pasta sua (ex.: Drive sincronizado)
-python -m nubi --export cerebro.zip # / --import cerebro.zip: leva o cérebro para outro computador
 python -m nubi --force              # aprendizado FORÇADO: treina até acertar tudo que ela já foi ensinada
 python -m nubi --lang [ARQUIVO|PASTA]  # treina a linguagem neural (opcional: com mais texto .txt/.md seu)
 python -m nubi --write "rede neural"   # ela escreve frases sobre o tema com a linguagem neural
-pytest                              # 25 testes
+python -m nubi --home ~/Drive/nubi  # cérebro numa pasta sua (ex.: Drive sincronizado)
+python -m nubi --export cerebro.zip # / --import cerebro.zip: leva o cérebro para outro computador
+pytest                              # 36 testes (~8 min: cada cérebro novo treina o humor por reforço)
 ```
 
-No chat: «force o aprendizado» · «treine a linguagem» · «fale sobre …» · «continue: …».
+## Como treiná-la (o ciclo)
+
+1. **Ensine.** No chat («aprenda: frase => resposta», «aprenda que …», «quando eu disser X faça status») ou em lote com um arquivo de lições:
+
+   ```text
+   # licoes/minhas.txt — uma lição por linha
+   como exporto o cérebro => Rode python -m nubi --export cerebro.zip …
+   tchau -> saudacao
+   fato: a Nubi roda só com CPU
+   ```
+
+   `frase => resposta` ensina uma resposta (gasta um dos 50 rótulos da rede), `frase -> intenção` ensina que a frase significa uma intenção dela
+   (`saudacao`, `ajuda`, `status`, `quem_e`, `estudar`, `falar`…) e `fato: …` guarda um fato que ela encontra depois (não gasta rótulo). Linhas com `#` são comentários.
+   `python -m nubi --teach licoes/minhas.txt`. O arquivo `licoes/nubi.txt` é o exemplo que já foi ensinado ao cérebro desta pasta.
+2. **Force.** `python -m nubi --force` (ou «force o aprendizado» no chat) treina até a rede de picos acertar sozinha o que foi ensinado. Com muita lição nova pode precisar de duas rodadas (cada uma tem 120 s de limite).
+3. **Meça.** `python -m nubi --eval` (ou «avalie-se») mostra o acerto só com a rede, com rede + memória de padrões, em paráfrases que ela nunca viu, o humor e a linguagem. Compare antes e depois; se piorou, importe o cérebro anterior ou corrija com «errado»/«certo».
+4. **Dê texto.** `python -m nubi --lang PASTA_COM_TXT_MD` treina a linguagem neural com o seu texto em português; a perplexidade de validação cai conforme o corpus cresce.
+
+`--train` faz 1 (estudo do código), 2, 4 e 3 de uma vez. Estado do cérebro desta pasta (12/11/2026): 213 exemplos ensinados, 40 rótulos, 94 trechos, 69 mil sinapses;
+acerto só com a rede **92 %**, rede + memória **100 %**, paráfrases inéditas **70 %**, humor **86 %**, linguagem: perplexidade de validação 185 (era 224).
+O que ela ainda erra só com a rede são saudações curtas («boa noite») e frases genéricas («quais comandos»); a memória de padrões cobre isso na conversa.
+
+No chat: «force o aprendizado» · «treine a linguagem» · «avalie-se» · «fale sobre …» · «continue: …».
 
 ## Aprendizado forçado e linguagem neural (novo)
 
@@ -43,7 +69,8 @@ Launchers: `tools/iniciar_nubi_windows.bat` e `tools/iniciar_nubi_mac_linux.sh`.
 * `nubi/_compat.py` substitui o que ela pegava emprestado do sistema (pasta de dados, configurações por variável de ambiente, `Criteria`, `similarity`).
 * **Sem painel web** (aba 🧠 Nubi) e **sem as ações que mexiam no sistema** («criar vídeo», «descobrir vídeos»): essas dependiam do Archive Studio. O código das ações continua em `nubi/actions.py`
   e responde que precisa do painel quando ele não existe. As frases de treino embutidas ainda falam do Archive Studio; troque os rótulos em `nubi/actions.py` (`INTENTS`) pelos do seu projeto.
-* O estudo (`source.py`) lê qualquer pasta: `README.md`, módulos `.py` e, se existir, a estrutura `archive_studio/`.
+* O estudo (`source.py`) lê qualquer pasta: `README.md`, módulos `.py` e, se existir, a estrutura `archive_studio/` (pula `.venv/`, `__pycache__/` e pastas ocultas). Sem pasta, estuda este projeto.
+* `nubi/evaluate.py` (novo): avaliação (`--eval`, «avalie-se») e ensino em lote por arquivo (`--teach`); `--train` encadeia tudo.
 
 ## Como foi feita (documentação original)
 

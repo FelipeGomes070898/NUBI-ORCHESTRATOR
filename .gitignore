@@ -1,4 +1,7 @@
 __pycache__/
+.pytest_cache/
+cerebro.antes_da_importacao_*/
+cerebro.import_tmp/
 .venv/
 *.npz
 !cerebro/*.npz

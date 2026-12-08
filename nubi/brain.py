@@ -418,7 +418,8 @@ class Nubi:
                 p = self.dir / name
                 if p.exists():
                     z.write(p, name)
-            z.writestr("LEIAME.txt", "Cérebro da Nubi (Archive Studio AI). Importe em Nubi → Importar cérebro, ou: python -m archive_studio nubi --import arquivo.zip\n")
+            z.writestr("LEIAME.txt", "Cérebro da Nubi (pesos da rede de picos, memória, o que ela aprendeu e a linguagem neural).\n"
+                                      "Para usar em outro computador: python -m nubi --import arquivo.zip\n")
         return dest
 
     @classmethod

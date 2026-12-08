@@ -93,6 +93,7 @@ FORCE = re.compile(r"\b(aprendizado forcado|treino forcado|treinamento forcado|f
 TRAIN_LANG = re.compile(r"\b(trein\w+|estud\w+|aprend\w+) (a |sua |minha |o )?(linguagem|fala|falar|modelo de linguagem)")
 SPEAK = re.compile(r"^\s*(?:nubi[,:]?\s*)?(?:fale|fala|escreva|escreve|redija|diga|conte)\s+(?:algo |um texto |um par[aá]grafo |uma frase )?(?:sobre|de|do|da|dos|das)\s+(.+?)\s*[.!?]?\s*$", re.I)
 CONTINUE = re.compile(r"^\s*(?:nubi[,:]?\s*)?(?:continue|continua|complete|completa)\s*[:\-]\s*(.+)$", re.I | re.S)
+EVAL = re.compile(r"^\s*(?:nubi[,:]?\s*)?(?:se avalie|avalie-se|avalie(?: seu| o)? (?:aprendizado|treino|conhecimento)|avaliacao|boletim|quanto (?:voce )?acerta|como (?:esta|vai|anda) (?:o )?seu (?:aprendizado|treino))\b")
 TEACH_FACT = re.compile(r"^\s*(?:nubi[,:]?\s*)?(?:aprenda|lembre(?:-se)?|memorize|anote|saiba)\s+que\s+(.+)$", re.I | re.S)
 
 INTENT_ALIASES = {"status": "status", "estado": "status", "projetos": "projetos", "criar video": "criar_video", "criar vídeo": "criar_video", "estudar": "estudar",
@@ -160,9 +161,13 @@ def _converse(n, raw: str, t: str, studio) -> dict:
         n.teach(fact, "topic:memoria", kind="topic", desc="O que você me ensinou", passes=3)
         return _reply(n, f"Anotei e aprendi: «{fact}». Pode me perguntar sobre isso depois.", learned="fato novo", label="topic:memoria", kind="topic")
     # 2b) aprendizado forçado e linguagem neural (comandos)
-    if FORCE.search(t):
+    asks = EXPLAIN.match(t) is not None                                   # «como funciona o aprendizado forçado?» é pergunta, não comando
+    if FORCE.search(t) and not asks:
         return run_action(n, "forcar_aprendizado", "", studio) | {"label": "forcar_aprendizado", "kind": "intent", "confidence": 1.0, "cards": [], "pending": None, "learned": "aprendizado forçado", "t": time.time()}
-    if TRAIN_LANG.search(t):
+    if EVAL.match(t):
+        from .evaluate import evaluate, format_eval
+        return _reply(n, format_eval(evaluate(n)), label="avaliar", kind="intent", confidence=1.0, learned="avaliação")
+    if TRAIN_LANG.search(t) and not asks:
         return run_action(n, "treinar_linguagem", "", studio) | {"label": "treinar_linguagem", "kind": "intent", "confidence": 1.0, "cards": [], "pending": None, "learned": "linguagem neural", "t": time.time()}
     m = CONTINUE.match(raw)
     if m:
@@ -320,7 +325,7 @@ def run_action(n, intent: str, arg: str, studio, confirmed: bool = False) -> dic
                          "Tenho também uma linguagem neural pequena (treinada no que estudei) que escreve frases; não substituo um LLM."}
     if intent == "ajuda":
         return {"reply": "Posso: • explicar o sistema (pergunte «como funciona a miniatura?») • dizer o estado («status») • listar projetos • criar vídeo («crie um vídeo sobre …», eu peço confirmação) • pesquisar vídeos virais no YouTube («ache um vídeo viral recente com mais de 1 milhão de views»; diga «gostei do 2» para eu aprender o seu gosto) "
-                         "• dar ideias de miniatura • estudar o código-fonte («estude o código») • treinar até acertar («force o aprendizado») • escrever com minha linguagem neural («treine a linguagem», «fale sobre …», «continue: …»). Para me ensinar: «aprenda: frase => resposta» ou «aprenda que …». "
+                         "• dar ideias de miniatura • estudar o código-fonte («estude o código») • treinar até acertar («force o aprendizado») • medir o que aprendi («avalie-se») • escrever com minha linguagem neural («treine a linguagem», «fale sobre …», «continue: …»). Para me ensinar: «aprenda: frase => resposta» ou «aprenda que …». "
                          "Para me corrigir: diga «errado» ou «certo» logo depois de uma resposta."}
     if intent == "status":
         run = [r for r in rows if r.get("running")]

@@ -14,6 +14,9 @@ def main(argv=None) -> int:
     ap.add_argument("--force", action="store_true", help="aprendizado FORÇADO: treina até acertar tudo que foi ensinado e sai")
     ap.add_argument("--lang", nargs="?", const="", default=None, metavar="ARQUIVO_OU_PASTA", help="treina a linguagem neural (opcional: com mais texto de .txt/.md de um arquivo ou pasta) e sai")
     ap.add_argument("--write", default="", metavar="TEMA", help="escreve algumas frases sobre o tema com a linguagem neural e sai")
+    ap.add_argument("--eval", action="store_true", help="avalia o aprendizado (acerto da rede, paráfrases, humor, linguagem) e sai")
+    ap.add_argument("--teach", default="", metavar="ARQUIVO", help="ensina em lote: um arquivo com «frase => resposta», «frase -> intenção» ou «fato: …» por linha, e sai")
+    ap.add_argument("--train", nargs="?", const="", default=None, metavar="PASTA", help="treino completo: estuda a pasta (padrão: este projeto), força o aprendizado, treina a linguagem e avalia")
     ap.add_argument("--export", default="", help="salva o cérebro num .zip e sai")
     ap.add_argument("--import", dest="import_", default="", help="troca o cérebro por um .zip exportado")
     a = ap.parse_args(argv)
@@ -34,6 +37,28 @@ def main(argv=None) -> int:
     if a.force:
         from .force import format_report
         print(format_report(n.force()))
+        return 0
+    if a.eval:
+        from .evaluate import evaluate, format_eval
+        print(format_eval(evaluate(n)))
+        return 0
+    if a.teach:
+        from .evaluate import format_teach, teach_file
+        print(format_teach(teach_file(n, Path(a.teach))))
+        return 0
+    if a.train is not None:
+        from .evaluate import evaluate, format_eval
+        from .force import format_report
+        from .source import default_root
+        before = evaluate(n)
+        print("Antes:", format_eval(before).splitlines()[1])
+        r = n.study(Path(a.train) if a.train else default_root())
+        print(f"  Estudo: {r['stage']}: {r.get('cards', 0)} trechos lidos, {r.get('trained', 0)} usados no treino, {r.get('seconds', 0)} s")
+        print("  " + format_report(n.force()).replace("\n", "\n  "))
+        r = n.train_language(epochs=60)
+        print("  " + (r.get("msg", "") if not r.get("ok") else f"Linguagem neural: {r['tokens']} palavras, vocabulário {r['vocab']}, {r['epochs']} épocas, perplexidade de validação {r['val_ppl']}."))
+        n.save()
+        print(format_eval(evaluate(n)))
         return 0
     if a.lang is not None:
         extra = []

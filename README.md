@@ -18,7 +18,8 @@ python -m nubi --lang [ARQUIVO|PASTA]  # treina a linguagem neural (opcional: co
 python -m nubi --write "rede neural"   # ela escreve frases sobre o tema com a linguagem neural
 python -m nubi --home ~/Drive/nubi  # cérebro numa pasta sua (ex.: Drive sincronizado)
 python -m nubi --export cerebro.zip # / --import cerebro.zip: leva o cérebro para outro computador
-pytest                              # 42 testes (~10 min: cada cérebro novo treina o humor por reforço)
+python -m nubi --sessao 60          # sessão de treino cronometrada (60 min) com checkpoints; só aceita o que melhora
+pytest                              # 90+ testes (~17 min: cada cérebro novo treina o humor por reforço)
 ```
 
 ## Como treiná-la (o ciclo)
@@ -54,6 +55,29 @@ palavras e pedidos muito diferentes dos exemplos: a rede só generaliza entre pa
 Se os 50 rótulos acabarem, as respostas ensinadas passam a ser guardadas como cartões de texto (a busca acha por palavras parecidas) em vez de dar erro.
 
 No chat: «force o aprendizado» · «treine a linguagem» · «avalie-se» · «fale sobre …» · «continue: …».
+
+## Entende erros de digitação, aprende sozinha, mexe em apps e tem sentidos (novo)
+
+**Erros de digitação.** «hojjje», «sitema», «boaa tardee», «bomdia», «vc», «kem» são entendidos (`nubi/corretor.py`): a Nubi troca por palavras que ela conhece (distância de edição,
+letras repetidas, palavras coladas) *antes* de pensar. É **moderada**: corrige em silêncio, só avisa («entendi X como Y») no máximo a cada 5 mensagens e nunca repete o mesmo aviso;
+se você disser «não, eu quis dizer…» ela nunca mais mexe naquela palavra; depois de 2 «não entendi» seguidos ela mostra opções. «Para de me corrigir» / «pode me corrigir» liga e desliga os avisos.
+Só corrige para palavras que ela já conhece: uma palavra nova precisa ser ensinada (`--teach`). Medido com erros inseridos nas frases do conjunto de ajuste: 30 % → 48 % de acerto (sem erro: 50 %).
+
+**Aprendizado por reforço implícito** (`nubi/implicito.py`): ela aprende sem você pedir, lendo a sua reação. Reformulou o pedido logo depois? A resposta anterior enfraquece e a frase antiga é
+ensinada com o significado novo. Repetiu igualzinho? Não resolveu. Seguiu em frente depois de uma resposta segura? Reforço fraco e com teto (para não reforçar um erro que você só ignorou).
+Pergunte «o que você aprendeu sozinha?» para ver os últimos casos.
+
+**Controle de apps** (`nubi/apps.py`): «abra a calculadora», «clique em 7», «digite: …», «o que está na tela», «feche …», macros («aprenda macro soma: abrir calculadora; clicar 2; clicar +; clicar 3; clicar =; ver» → «rode macro soma»).
+Por padrão roda num **desktop simulado** (seguro, serve para treinar). O **modo real** (`ativar modo real`) controla o seu computador e precisa de `pip install pyautogui mss pytesseract pillow` + Tesseract e de uma tela;
+«diagnóstico do computador» diz o que falta. Travas fixas (não aprendidas): pede confirmação antes de fechar/clicar/digitar e de abrir app novo; só fecha o que ela mesma abriu; «**para tudo**» interrompe e bloqueia até «pode retomar»;
+máximo de 20 passos por macro; recusa telas de login/senha/pagamento; registra tudo em `acoes.log`; confere o resultado olhando a tela depois de cada ação e guarda a taxa de acerto por app.
+O modo real **não foi testado num computador de verdade** (o ambiente de desenvolvimento não tem tela): comece com apps inofensivos.
+
+**Voz, audição e visão** (`nubi/sentidos.py`): «ativar voz» (ela fala as respostas; `pyttsx3` ou `espeak-ng`), «me ouça» (grava 6 s, transcreve em português e trata como mensagem; `sounddevice` + `faster-whisper`),
+«ativar câmera» → «olhe a câmera». **Reconhecimento de rosto é opcional e só com a sua autorização**: «autorizo reconhecer meu rosto» → «cadastre meu rosto como Felipe» → «quem sou eu?».
+Tudo local; microfone/câmera só ligam quando você pede, uma vez; nenhuma foto nem áudio é guardado (só um vetor do rosto em `rostos.npz`); «esqueça meu rosto» apaga tudo.
+O descritor de rosto padrão (LBP) é simples: serve para um dono em luz parecida e é só um palpite (com `pip install face_recognition` fica bem melhor). Quando você comprar a câmera, diga «diagnóstico dos sentidos».
+Voz, câmera e microfone só foram testados com aparelhos simulados.
 
 ## Aprendizado forçado e linguagem neural (novo)
 

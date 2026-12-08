@@ -116,7 +116,7 @@ def sessao(n, minutes: float = 60.0, bench=None, cego=None, corpus=None, log=pri
     blind0 = blind_report("antes")
     best_m, best_s = start_m, snapshot(n)
     lm_best = (n.lm.stats.get("val_ppl") if n.lm is not None else None)
-    acts = ["forçar", "humor", "reensinar", "linguagem"]
+    acts = ["forçar", "linguagem"]          # «humor» e «reensinar» foram sempre rejeitados na sessão de 65 min (só gastavam tempo); o código deles segue abaixo para quem quiser reativar
     rounds, accepted = [], 0
     k = 0
     while deadline - time.time() >= min_round_seconds:

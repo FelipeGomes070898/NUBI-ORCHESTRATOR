@@ -471,6 +471,9 @@ def handle(n, raw: str) -> dict | None:
     cmd = parse(raw)
     if not cmd:
         return None
+    from . import sentidos as SN
+    if SN.parse(raw):                                                   # «autorizo reconhecer meu rosto» é dos sentidos, não uma permissão de app
+        return None
     c = Controle(n)
     if cmd[0] in ("clicar", "digitar") and not c.backend.apps_abertos() and c.p["modo"] != "real":
         return None                                                     # «clique em…» sem nenhum app aberto por mim: provavelmente é outra conversa

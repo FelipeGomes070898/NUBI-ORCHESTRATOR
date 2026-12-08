@@ -254,7 +254,8 @@ def converse(n, text: str, studio=None) -> dict:
             out = _reply(n, mode_reply, label="corretor", kind="intent", confidence=1.0, learned="preferência de correção")
         else:
             from . import apps as _ap
-            fixed, changes = (raw, []) if _ap.parse(raw) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
+            from . import sentidos as _sn
+            fixed, changes = (raw, []) if (_ap.parse(raw) or _sn.parse(raw)) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
             out = _converse(n, fixed, T.norm(fixed), studio)
             out = _after_typo(n, raw, fixed, changes, out)
             if IM.ASK.search(t):
@@ -266,6 +267,8 @@ def converse(n, text: str, studio=None) -> dict:
                     out["implicit"] = ev
                 IM.remember(n, fixed, out)
         out["mood"] = n.mood(studio)["mood"]
+        if getattr(n, "_sentidos", None) is not None:
+            n._sentidos.falar_resposta(out["reply"])
         _remember(n, raw, out)
         n._autosave()
         return out
@@ -289,6 +292,15 @@ def _converse(n, raw: str, t: str, studio) -> dict:
     r = AP.handle(n, raw)
     if r is not None:
         return _reply(n, ("🖥️ " if r["ok"] else "") + r["reply"], label="apps", kind="intent", confidence=1.0, learned=None)
+    # 1a') sentidos (voz, audição, visão): comandos fixos; microfone e câmera só quando você pede
+    from . import sentidos as SN
+    rs = SN.handle(n, raw)
+    if rs is not None:
+        if rs.get("ouvido"):                                                # «me ouça»: o que ela ouviu vira a sua mensagem
+            heard = rs["ouvido"]
+            inner = _converse(n, heard, T.norm(heard), studio)
+            return _reply(n, rs["reply"] + "\n\n" + inner["reply"], label=inner.get("label", ""), kind=inner.get("kind", ""), confidence=inner.get("confidence", 0.0))
+        return _reply(n, rs["reply"], label="sentidos", kind="intent", confidence=1.0)
     # 1b) avaliação de um resultado da última pesquisa de vídeos: «gostei do 2» / «não gostei do 3» (a Nubi aprende o seu gosto)
     mfb = re.search(r"\b(nao gostei|nao curti|descarte|ruim|odiei|gostei|curti|quero|use|usa|bom)\b\D{0,18}?(\d{1,2})\b", t)
     if mfb and studio is not None and _has_results(n) and len(T.tokens(raw, keep_stop=True)) <= 8:

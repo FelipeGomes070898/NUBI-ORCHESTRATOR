@@ -33,7 +33,7 @@ def test_fixes_common_typos(lex, typed, expected):
 
 
 @pytest.mark.parametrize("fine", [
-    "qual a capital da franca", "bora", "me mostre os projetos", "quem e voce", "tchau ate amanha", "Felipe quer ver o status", "faz um resumo", "oi", "fotossintese e legal",
+    "qual a capital da franca", "bora", "me mostre os projetos", "quem e voce", "tchau ate amanha", "Felipe quer ver o status", "faz um resumo", "oi", "fotossintese e legal", "a queda do muro de berlim", "sobremesa",
 ])
 def test_does_not_touch_correct_or_unknown_words(lex, fine):
     assert corrigir(fine, lex)[0] == fine

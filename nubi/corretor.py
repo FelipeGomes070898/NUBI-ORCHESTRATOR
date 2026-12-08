@@ -35,6 +35,8 @@ sim não talvez claro certo errado obrigado obrigada desculpa favor olá oi tcha
 onde quando como porque porquê quanto quantos quanta qual quais quem aqui ali lá então porém contudo também apenas somente até desde durante entre
 primeiro segundo terceiro último próximo novo nova velho grande pequeno melhor pior fácil difícil rápido lento cheio vazio aberto fechado ligado desligado""".split()
 
+GLUE = {"bom", "boa", "boas", "ola", "como", "qual", "quais", "quem", "quero", "pode", "faca", "faz", "mostre", "mostra", "liste", "crie", "abra", "feche",
+        "meu", "meus", "seu", "onde", "quando", "tudo", "muito", "obrigado", "ate", "tenho", "estou", "esta"}
 _WORD = re.compile(r"[A-Za-zÀ-ÿ]+")
 _PT_VOWELS = "aeiou"
 
@@ -128,7 +130,7 @@ class Lexico:
         best: tuple[int, int, str, str] | None = None
         for i in range(1, len(w)):
             left, right = w[:i], w[i:]
-            if (len(left) < 2 and left not in "aeo") or len(right) < 2:
+            if len(left) < 3 or len(right) < 3 or left not in GLUE:      # «queda» não é «que da», «sobremesa» não é «sobre mesa»: só separa começos comuns de frase
                 continue
             cost, ok, parts = 0, True, []
             for part in (left, right):

@@ -6,6 +6,7 @@ import time
 
 import numpy as np
 
+from . import implicito as IM
 from . import provider as PV
 from . import source as S
 from . import text as T
@@ -255,6 +256,14 @@ def converse(n, text: str, studio=None) -> dict:
             fixed, changes = _autocorrect(n, raw)
             out = _converse(n, fixed, T.norm(fixed), studio)
             out = _after_typo(n, raw, fixed, changes, out)
+            if IM.ASK.search(t):
+                n._prev = None
+                out = _reply(n, IM.report(n), label="aprendizado_implicito", kind="intent", confidence=1.0, learned="relatório")
+            else:
+                ev = IM.observe(n, fixed, out)
+                if ev:
+                    out["implicit"] = ev
+                IM.remember(n, fixed, out)
         out["mood"] = n.mood(studio)["mood"]
         _remember(n, raw, out)
         n._autosave()

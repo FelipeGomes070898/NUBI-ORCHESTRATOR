@@ -50,3 +50,6 @@
 [30:30] rodada 47 reensinar mu=0.6 semente=499 (28s): nota 60.32 (-5.54): recusada, volta ao melhor
 [30:31] rodada 48 linguagem emb=32 oculta=96 lr=0.02: perplexidade de validação 208.83 (melhor 158.45): recusada
 [31:57] rodada 49 forçar aug=4 mu=0.4 épocas=120 semente=6037 (86s): nota 64.94 (-0.91): recusada, volta ao melhor
+[32:46] rodada 50 humor tentativas=600 punição=0.7 semente=8349 (49s): nota 19.73 (-46.12): recusada, volta ao melhor
+[33:13] rodada 51 reensinar mu=0.6 semente=4974 (27s): nota 60.45 (-5.41): recusada, volta ao melhor
+[33:15] rodada 52 linguagem emb=24 oculta=128 lr=0.005: perplexidade de validação 170.17 (melhor 158.45): recusada

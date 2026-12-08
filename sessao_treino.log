@@ -53,3 +53,55 @@
 [32:46] rodada 50 humor tentativas=600 punição=0.7 semente=8349 (49s): nota 19.73 (-46.12): recusada, volta ao melhor
 [33:13] rodada 51 reensinar mu=0.6 semente=4974 (27s): nota 60.45 (-5.41): recusada, volta ao melhor
 [33:15] rodada 52 linguagem emb=24 oculta=128 lr=0.005: perplexidade de validação 170.17 (melhor 158.45): recusada
+[34:30] rodada 53 forçar aug=2 mu=0.8 épocas=160 semente=4147 (75s): nota 65.90 (+0.05): recusada, volta ao melhor
+[35:20] rodada 54 humor tentativas=600 punição=1.0 semente=7111 (50s): nota 22.26 (-43.60): recusada, volta ao melhor
+[35:47] rodada 55 reensinar mu=0.4 semente=1847 (27s): nota 61.90 (-3.95): recusada, volta ao melhor
+[35:49] rodada 56 linguagem emb=48 oculta=128 lr=0.02: perplexidade de validação 222.13 (melhor 158.45): recusada
+[37:07] rodada 57 forçar aug=4 mu=0.8 épocas=80 semente=6682 (78s): nota 63.53 (-2.32): recusada, volta ao melhor
+[37:56] rodada 58 humor tentativas=600 punição=0.7 semente=1193 (50s): nota 14.13 (-51.72): recusada, volta ao melhor
+[38:25] rodada 59 reensinar mu=0.9 semente=9811 (29s): nota 59.40 (-6.45): recusada, volta ao melhor
+[38:26] rodada 60 linguagem emb=32 oculta=64 lr=0.01: perplexidade de validação 161.53 (melhor 158.45): recusada
+[39:47] rodada 61 forçar aug=3 mu=0.8 épocas=120 semente=9726 (81s): nota 64.32 (-1.54): recusada, volta ao melhor
+[40:12] rodada 62 humor tentativas=200 punição=0.7 semente=8223 (25s): nota 26.28 (-39.57): recusada, volta ao melhor
+[40:39] rodada 63 reensinar mu=0.4 semente=3269 (28s): nota 60.85 (-5.00): recusada, volta ao melhor
+[40:40] rodada 64 linguagem emb=48 oculta=64 lr=0.02: perplexidade de validação 204.85 (melhor 158.45): recusada
+[41:51] rodada 65 forçar aug=2 mu=0.6 épocas=120 semente=9709 (71s): nota 63.95 (-1.90): recusada, volta ao melhor
+[42:31] rodada 66 humor tentativas=400 punição=0.7 semente=6571 (40s): nota 21.57 (-44.29): recusada, volta ao melhor
+[43:00] rodada 67 reensinar mu=0.9 semente=9310 (29s): nota 56.88 (-8.97): recusada, volta ao melhor
+[43:02] rodada 68 linguagem emb=48 oculta=128 lr=0.005: perplexidade de validação 166.49 (melhor 158.45): recusada
+[44:27] rodada 69 forçar aug=3 mu=0.4 épocas=160 semente=6144 (85s): nota 63.17 (-2.69): recusada, volta ao melhor
+[44:53] rodada 70 humor tentativas=200 punição=0.7 semente=7192 (26s): nota 23.33 (-42.52): recusada, volta ao melhor
+[45:23] rodada 71 reensinar mu=0.9 semente=913 (30s): nota 58.70 (-7.15): recusada, volta ao melhor
+[45:24] rodada 72 linguagem emb=32 oculta=128 lr=0.02: perplexidade de validação 197.61 (melhor 158.45): recusada
+[46:41] rodada 73 forçar aug=2 mu=0.6 épocas=160 semente=2680 (78s): nota 64.11 (-1.74): recusada, volta ao melhor
+[47:07] rodada 74 humor tentativas=200 punição=1.0 semente=6246 (25s): nota 18.81 (-47.04): recusada, volta ao melhor
+[47:35] rodada 75 reensinar mu=0.4 semente=3443 (29s): nota 61.42 (-4.44): recusada, volta ao melhor
+[47:37] rodada 76 linguagem emb=48 oculta=128 lr=0.005: perplexidade de validação 162.43 (melhor 158.45): recusada
+[49:08] rodada 77 forçar aug=4 mu=0.4 épocas=80 semente=5622 (91s): nota 64.40 (-1.45): recusada, volta ao melhor
+[49:35] rodada 78 humor tentativas=200 punição=1.0 semente=2417 (27s): nota 19.39 (-46.46): recusada, volta ao melhor
+[50:04] rodada 79 reensinar mu=0.4 semente=2186 (29s): nota 61.80 (-4.05): recusada, volta ao melhor
+[50:06] rodada 80 linguagem emb=24 oculta=128 lr=0.005: perplexidade de validação 165.53 (melhor 158.45): recusada
+[51:26] rodada 81 forçar aug=3 mu=0.8 épocas=120 semente=8019 (80s): nota 64.36 (-1.49): recusada, volta ao melhor
+[52:18] rodada 82 humor tentativas=600 punição=0.7 semente=7641 (52s): nota 21.95 (-43.90): recusada, volta ao melhor
+[52:46] rodada 83 reensinar mu=0.6 semente=5605 (28s): nota 60.90 (-4.95): recusada, volta ao melhor
+[52:47] rodada 84 linguagem emb=32 oculta=96 lr=0.01: perplexidade de validação 166.07 (melhor 158.45): recusada
+[54:19] rodada 85 forçar aug=4 mu=0.6 épocas=160 semente=8181 (92s): nota 65.14 (-0.72): recusada, volta ao melhor
+[54:58] rodada 86 humor tentativas=400 punição=0.7 semente=9590 (39s): nota 20.44 (-45.41): recusada, volta ao melhor
+[55:28] rodada 87 reensinar mu=0.6 semente=821 (30s): nota 59.61 (-6.24): recusada, volta ao melhor
+[55:29] rodada 88 linguagem emb=32 oculta=64 lr=0.02: perplexidade de validação 198.16 (melhor 158.45): recusada
+[56:47] rodada 89 forçar aug=2 mu=0.8 épocas=120 semente=9445 (78s): nota 65.43 (-0.42): recusada, volta ao melhor
+[57:37] rodada 90 humor tentativas=600 punição=1.0 semente=417 (50s): nota 22.38 (-43.47): recusada, volta ao melhor
+[58:06] rodada 91 reensinar mu=0.6 semente=431 (29s): nota 57.08 (-8.77): recusada, volta ao melhor
+[58:08] rodada 92 linguagem emb=48 oculta=96 lr=0.02: perplexidade de validação 218.02 (melhor 158.45): recusada
+[59:21] rodada 93 forçar aug=2 mu=0.4 épocas=80 semente=8298 (73s): nota 65.90 (+0.05): recusada, volta ao melhor
+[59:47] rodada 94 humor tentativas=200 punição=0.7 semente=3651 (26s): nota 21.04 (-44.81): recusada, volta ao melhor
+[60:15] rodada 95 reensinar mu=0.6 semente=2588 (29s): nota 65.63 (-0.22): recusada, volta ao melhor
+[60:16] rodada 96 linguagem emb=24 oculta=128 lr=0.02: perplexidade de validação 212.21 (melhor 158.45): recusada
+[61:41] rodada 97 forçar aug=4 mu=0.8 épocas=80 semente=6344 (85s): nota 62.68 (-3.17): recusada, volta ao melhor
+[62:32] rodada 98 humor tentativas=600 punição=0.7 semente=370 (51s): nota 19.45 (-46.40): recusada, volta ao melhor
+[63:02] rodada 99 reensinar mu=0.6 semente=595 (30s): nota 59.97 (-5.88): recusada, volta ao melhor
+[63:04] rodada 100 linguagem emb=32 oculta=96 lr=0.005: perplexidade de validação 168.01 (melhor 158.45): recusada
+[64:29] rodada 101 forçar aug=3 mu=0.8 épocas=160 semente=4889 (85s): nota 61.43 (-4.42): recusada, volta ao melhor
+[64:43] fim: nota 65.85 (ensinado 74, paráfrases 61, ajuste só-rede 53/completo 67, humor 86)
+[64:46] CEGO (depois): 36 frases inéditas · só a rede 50 % · rede + memória 64 % · quando age 92 % (11/12)
+[64:46] 101 rodadas, 6 aceitas, nota 62.99 → 65.85, 64.8 min

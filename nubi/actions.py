@@ -253,7 +253,8 @@ def converse(n, text: str, studio=None) -> dict:
         if mode_reply:
             out = _reply(n, mode_reply, label="corretor", kind="intent", confidence=1.0, learned="preferência de correção")
         else:
-            fixed, changes = _autocorrect(n, raw)
+            from . import apps as _ap
+            fixed, changes = (raw, []) if _ap.parse(raw) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
             out = _converse(n, fixed, T.norm(fixed), studio)
             out = _after_typo(n, raw, fixed, changes, out)
             if IM.ASK.search(t):
@@ -283,6 +284,11 @@ def _converse(n, raw: str, t: str, studio) -> dict:
             n.reward(-1.0)
             return _reply(n, "Tudo bem, cancelei. Aprendi que não era isso que você queria agora. 🧠", learned="reforço negativo: cancelou a ação")
         n.pending = None                                              # falou de outra coisa: a pendência cai
+    # 1a) controle de apps: comandos fixos e com trava de segurança (não passam pela rede: ação no computador não pode depender de palpite)
+    from . import apps as AP
+    r = AP.handle(n, raw)
+    if r is not None:
+        return _reply(n, ("🖥️ " if r["ok"] else "") + r["reply"], label="apps", kind="intent", confidence=1.0, learned=None)
     # 1b) avaliação de um resultado da última pesquisa de vídeos: «gostei do 2» / «não gostei do 3» (a Nubi aprende o seu gosto)
     mfb = re.search(r"\b(nao gostei|nao curti|descarte|ruim|odiei|gostei|curti|quero|use|usa|bom)\b\D{0,18}?(\d{1,2})\b", t)
     if mfb and studio is not None and _has_results(n) and len(T.tokens(raw, keep_stop=True)) <= 8:
@@ -452,6 +458,9 @@ def _arg_of(intent: str, raw: str) -> str:
 
 
 def run_action(n, intent: str, arg: str, studio, confirmed: bool = False) -> dict:
+    if intent == "apps":                                              # ação de controle de app que estava esperando o seu «sim»
+        from .apps import confirmed_run
+        return confirmed_run(n, arg)
     rows = []
     try:
         rows = studio.list_projects() if studio else []

@@ -57,7 +57,7 @@ def _apply(n, th: dict, r: float) -> None:
 def remember(n, raw: str, out: dict, now: float | None = None) -> None:
     """Guarda a decisão desta mensagem para ler a sua reação na próxima."""
     th = n.last if isinstance(n.last, dict) and n.last.get("text") is not None else None
-    if th is None or th.get("elig") is None or out.get("kind") not in KINDS + ("unknown",):
+    if th is None or th.get("text") != raw or th.get("elig") is None or out.get("kind") not in KINDS + ("unknown",) or out.get("label") in ("apps", "corretor"):
         n._prev = None
         return
     n._prev = {"th": th, "raw": raw, "label": out.get("label", ""), "kind": out.get("kind", ""), "conf": float(out.get("confidence", 0.0)),

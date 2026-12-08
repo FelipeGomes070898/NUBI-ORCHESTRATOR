@@ -33,6 +33,7 @@ música filme jogo livro foto imagem texto palavra frase conversa pergunta respo
 segunda terça quarta quinta sexta sábado domingo janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro
 sim não talvez claro certo errado obrigado obrigada desculpa favor olá oi tchau valeu beleza tranquilo joia
 onde quando como porque porquê quanto quantos quanta qual quais quem aqui ali lá então porém contudo também apenas somente até desde durante entre
+abra abre feche clique clica digite digita permitir permito autorizo revogar bloquear bloqueie macro macros grave aprenda rode execute inicie lance calculadora navegador notepad terminal arquivos real simulado
 primeiro segundo terceiro último próximo novo nova velho grande pequeno melhor pior fácil difícil rápido lento cheio vazio aberto fechado ligado desligado""".split()
 
 GLUE = {"bom", "boa", "boas", "ola", "como", "qual", "quais", "quem", "quero", "pode", "faca", "faz", "mostre", "mostra", "liste", "crie", "abra", "feche",

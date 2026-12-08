@@ -34,3 +34,10 @@
 [19:45] rodada 31 reensinar mu=0.9 semente=3772 (29s): nota 56.55 (-9.30): recusada, volta ao melhor
 [19:46] rodada 32 linguagem emb=48 oculta=64 lr=0.005: perplexidade de validação 170.88 (melhor 158.45): recusada
 [21:17] rodada 33 forçar aug=4 mu=0.4 épocas=80 semente=7917 (90s): nota 64.80 (-1.05): recusada, volta ao melhor
+[21:57] rodada 34 humor tentativas=400 punição=1.0 semente=6712 (40s): nota 20.39 (-45.46): recusada, volta ao melhor
+[22:28] rodada 35 reensinar mu=0.9 semente=1503 (31s): nota 59.75 (-6.10): recusada, volta ao melhor
+[22:29] rodada 36 linguagem emb=48 oculta=128 lr=0.02: perplexidade de validação 249.59 (melhor 158.45): recusada
+[24:02] rodada 37 forçar aug=4 mu=0.4 épocas=120 semente=2307 (93s): nota 63.61 (-2.24): recusada, volta ao melhor
+[24:53] rodada 38 humor tentativas=600 punição=0.7 semente=4046 (51s): nota 20.49 (-45.37): recusada, volta ao melhor
+[25:21] rodada 39 reensinar mu=0.4 semente=9465 (28s): nota 62.61 (-3.24): recusada, volta ao melhor
+[25:23] rodada 40 linguagem emb=32 oculta=128 lr=0.005: perplexidade de validação 163.09 (melhor 158.45): recusada

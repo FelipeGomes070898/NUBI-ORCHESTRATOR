@@ -1,0 +1,36 @@
+[00:00] Sessão de 65 min · currículo 459 exemplos, 404 paráfrases de seleção, 66 frases de ajuste, 36 cegas
+[00:13] ponto de partida: nota 62.99 (ensinado 70, paráfrases 58, ajuste só-rede 48/completo 65, humor 86)
+[00:15] CEGO (antes): 36 frases inéditas · só a rede 39 % · rede + memória 67 % · quando age 75 % (9/12)
+[01:36] rodada 01 forçar aug=3 mu=0.6 épocas=80 semente=8506 (81s): nota 64.43 (ensinado 75, paráfrases 60, ajuste só-rede 52/completo 64, humor 86) · +1.45: ACEITA
+[02:04] rodada 02 humor tentativas=200 punição=0.7 semente=3078 (27s): nota 19.87 (-44.56): recusada, volta ao melhor
+[02:33] rodada 03 reensinar mu=0.4 semente=166 (30s): nota 58.75 (-5.69): recusada, volta ao melhor
+[02:35] rodada 04 linguagem emb=32 oculta=128 lr=0.01: perplexidade de validação 184.93 → 178.63: ACEITA
+[04:05] rodada 05 forçar aug=4 mu=0.8 épocas=120 semente=6066 (90s): nota 60.88 (-3.55): recusada, volta ao melhor
+[04:42] rodada 06 humor tentativas=400 punição=1.0 semente=5436 (38s): nota 17.45 (-46.99): recusada, volta ao melhor
+[05:11] rodada 07 reensinar mu=0.9 semente=2774 (29s): nota 58.42 (-6.02): recusada, volta ao melhor
+[05:12] rodada 08 linguagem emb=24 oculta=96 lr=0.02: perplexidade de validação 192.46 (melhor 178.63): recusada
+[06:28] rodada 09 forçar aug=2 mu=0.8 épocas=160 semente=5543 (76s): nota 61.40 (-3.04): recusada, volta ao melhor
+[06:53] rodada 10 humor tentativas=200 punição=0.7 semente=8465 (25s): nota 22.93 (-41.50): recusada, volta ao melhor
+[07:22] rodada 11 reensinar mu=0.4 semente=8631 (29s): nota 62.12 (-2.31): recusada, volta ao melhor
+[07:23] rodada 12 linguagem emb=24 oculta=64 lr=0.01: perplexidade de validação 178.63 → 167.32: ACEITA
+[08:42] rodada 13 forçar aug=3 mu=0.4 épocas=80 semente=4227 (78s): nota 65.85 (ensinado 74, paráfrases 61, ajuste só-rede 53/completo 67, humor 86) · +1.42: ACEITA
+[09:08] rodada 14 humor tentativas=200 punição=1.0 semente=1243 (27s): nota 21.53 (-44.32): recusada, volta ao melhor
+[09:37] rodada 15 reensinar mu=0.6 semente=5256 (29s): nota 59.83 (-6.02): recusada, volta ao melhor
+[09:38] rodada 16 linguagem emb=32 oculta=128 lr=0.01: perplexidade de validação 167.32 → 164.22: ACEITA
+[11:11] rodada 17 forçar aug=4 mu=0.8 épocas=160 semente=4609 (93s): nota 63.00 (-2.86): recusada, volta ao melhor
+[12:05] rodada 18 humor tentativas=600 punição=1.0 semente=3795 (54s): nota 19.08 (-46.78): recusada, volta ao melhor
+[12:35] rodada 19 reensinar mu=0.9 semente=6504 (30s): nota 60.93 (-4.92): recusada, volta ao melhor
+[12:37] rodada 20 linguagem emb=48 oculta=96 lr=0.02: perplexidade de validação 203.91 (melhor 164.22): recusada
+[14:04] rodada 21 forçar aug=3 mu=0.8 épocas=160 semente=1351 (88s): nota 64.71 (-1.14): recusada, volta ao melhor
+[14:45] rodada 22 humor tentativas=400 punição=0.7 semente=5254 (40s): nota 19.02 (-46.83): recusada, volta ao melhor
+[15:14] rodada 23 reensinar mu=0.6 semente=4230 (30s): nota 63.09 (-2.76): recusada, volta ao melhor
+[15:15] rodada 24 linguagem emb=48 oculta=64 lr=0.02: perplexidade de validação 190.48 (melhor 164.22): recusada
+[16:37] rodada 25 forçar aug=3 mu=0.8 épocas=120 semente=5313 (82s): nota 63.54 (-2.31): recusada, volta ao melhor
+[17:03] rodada 26 humor tentativas=200 punição=1.0 semente=2546 (27s): nota 23.57 (-42.28): recusada, volta ao melhor
+[17:32] rodada 27 reensinar mu=0.6 semente=5943 (29s): nota 61.14 (-4.71): recusada, volta ao melhor
+[17:34] rodada 28 linguagem emb=48 oculta=96 lr=0.005: perplexidade de validação 164.22 → 158.45: ACEITA
+[18:50] rodada 29 forçar aug=2 mu=0.4 épocas=160 semente=8902 (76s): nota 65.13 (-0.72): recusada, volta ao melhor
+[19:16] rodada 30 humor tentativas=200 punição=0.7 semente=6232 (26s): nota 18.27 (-47.58): recusada, volta ao melhor
+[19:45] rodada 31 reensinar mu=0.9 semente=3772 (29s): nota 56.55 (-9.30): recusada, volta ao melhor
+[19:46] rodada 32 linguagem emb=48 oculta=64 lr=0.005: perplexidade de validação 170.88 (melhor 158.45): recusada
+[21:17] rodada 33 forçar aug=4 mu=0.4 épocas=80 semente=7917 (90s): nota 64.80 (-1.05): recusada, volta ao melhor

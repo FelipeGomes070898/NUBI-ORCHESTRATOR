@@ -24,8 +24,38 @@ ARROW = re.compile(r"^\s*(.+?)\s*(=>|->|→)\s*(.+?)\s*$")
 FACT = re.compile(r"^\s*(?:fato|fact|saiba que|aprenda que)\s*:?\s+(.+?)\s*$", re.I)
 
 
-def evaluate(n, chat_sample: int = 0) -> dict:
-    """Mede o aprendizado atual. Não altera a rede (``think`` com ``record=False``)."""
+def parse_benchmark(text: str) -> list[tuple[str, str]]:
+    """Arquivo de benchmark: «frase -> rótulo» por linha (``#`` é comentário). Devolve [(frase, rótulo)]."""
+    out = []
+    for line in text.splitlines():
+        line = line.strip().lstrip("\ufeff")
+        m = ARROW.match(line) if line and not line.startswith("#") else None
+        if m:
+            out.append((m.group(1).strip(" \"“”'"), m.group(3).strip()))
+    return out
+
+
+def run_benchmark(n, items: list[tuple[str, str]]) -> dict:
+    """Frases que a Nubi nunca viu, com o rótulo certo: acerto só da rede de picos e da decisão completa (rede + memória)."""
+    from .force import KINDS, predict_net
+    known = {l["name"] for l in n.labels}
+    use = [(t, lab) for t, lab in items if lab in known]
+    if not use:
+        return {"n": 0, "skipped": len(items), "net": None, "full": None, "wrong": []}
+    net_ok = full_ok = 0
+    wrong = []
+    for t, lab in use:
+        pred, _m = predict_net(n, t)
+        full = n.think(t, kinds=KINDS, record=False)["label"]
+        net_ok += pred == lab
+        full_ok += full == lab
+        if full != lab:
+            wrong.append({"text": t[:70], "should": lab, "got": full})
+    return {"n": len(use), "skipped": len(items) - len(use), "net": round(net_ok / len(use), 3), "full": round(full_ok / len(use), 3), "wrong": wrong}
+
+
+def evaluate(n, bench: Path | str | None = None) -> dict:
+    """Mede o aprendizado atual. Não altera a rede (``think`` com ``record=False``). ``bench``: arquivo com frases inéditas «frase -> rótulo»."""
     from .force import KINDS, _evaluate, curriculum, mood_accuracy, variants
     t0 = time.time()
     with n.lock:
@@ -46,6 +76,8 @@ def evaluate(n, chat_sample: int = 0) -> dict:
                        wrong=[{"text": t[:70], "should": lab, "got": pred} for t, lab, _k, pred in fails[:8]])
         else:
             out.update(net=None, paraphrase=None, full=None, by_kind={}, wrong=[])
+        if bench:
+            out["bench"] = run_benchmark(n, parse_benchmark(Path(bench).read_text(encoding="utf-8", errors="replace")))
         out["mood"] = round(mood_accuracy(n), 2)
         out["language"] = dict(n.lm.stats) if n.lm is not None else None
         out["seconds"] = round(time.time() - t0, 1)
@@ -61,6 +93,12 @@ def format_eval(r: dict) -> str:
          f"• Paráfrases que ela nunca viu ({r['paraphrases']}): **{pct(r['paraphrase'])}** · Humor (reforço): {pct(r['mood'])}")
     if r.get("by_kind"):
         s += "\n• Por tipo: " + ", ".join(f"{k} {pct(v)}" for k, v in sorted(r["by_kind"].items()))
+    b = r.get("bench")
+    if b:
+        s += (f"\n• Benchmark ({b['n']} frases inéditas escritas à mão): só a rede **{pct(b['net'])}** · rede + memória **{pct(b['full'])}**" +
+              (f" ({b['skipped']} sem rótulo no cérebro)" if b["skipped"] else ""))
+        if b["wrong"]:
+            s += "\n  Erra no benchmark: " + "; ".join(f"«{w['text']}» (deveria ser {w['should']}, deu {w['got']})" for w in b["wrong"][:5])
     lm = r.get("language")
     if lm:
         s += f"\n• Linguagem neural: {lm.get('tokens')} palavras, vocabulário {lm.get('vocab')}, perplexidade de treino {lm.get('train_ppl')}, de validação {lm.get('val_ppl')}"
@@ -95,7 +133,7 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
     from .actions import INTENT_ALIASES, _slug
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     lessons = parse_lessons(text)
-    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "facts": 0, "skipped": [], "seconds": 0.0}
+    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "facts": 0, "cards": 0, "skipped": [], "seconds": 0.0}
     t0 = time.time()
     intents = {l["name"] for l in n.labels if l["kind"] == "intent"}
     with n.lock:
@@ -106,7 +144,8 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
                     continue
                 n.cards.append({"id": f"fato{len(n.cards)}{int(time.time() * 1000)}", "topic": "memoria", "kind": "fato", "title": phrase[:60], "text": phrase, "ref": "ensinado por você"})
                 n._learn_vocab(phrase)
-                n.teach(phrase, "topic:memoria", kind="topic", desc="O que você me ensinou", passes=passes)
+                if n.has_room("topic:memoria"):
+                    n.teach(phrase, "topic:memoria", kind="topic", desc="O que você me ensinou", passes=passes)
                 got["facts"] += 1
                 continue
             key = T.norm(target).strip(" .!")
@@ -114,6 +153,9 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
             if intent:
                 n.teach(phrase, intent, kind="intent", passes=passes)
                 got["intents"] += 1
+            elif not n.has_room("custom:" + _slug(phrase)):
+                n.store_pair(phrase, target)                                  # sem rótulo livre: vira cartão de texto em vez de derrubar o lote
+                got["cards"] += 1
             else:
                 n.teach(phrase, "custom:" + _slug(phrase), kind="custom", desc=phrase[:60], response=target, passes=passes)
                 n._learn_vocab(phrase)
@@ -126,6 +168,8 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
 
 def format_teach(r: dict) -> str:
     s = f"📚 Lição lida: {r['lines']} linhas → {r['answers']} respostas, {r['intents']} intenções, {r['facts']} fatos ({r['seconds']} s)."
+    if r.get("cards"):
+        s += f" {r['cards']} resposta(s) foram para a memória de textos porque os rótulos da rede acabaram (a busca as acha por palavras parecidas)."
     if r["skipped"]:
         s += f" Pulei {len(r['skipped'])} linha(s) curtas demais: " + "; ".join(f"«{x}»" for x in r["skipped"][:3])
     if r["lines"]:

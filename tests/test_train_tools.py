@@ -1,5 +1,6 @@
 """Ferramentas de treino: avaliação (boletim), ensino em lote por arquivo e o treino completo pela linha de comando."""
 import pytest
+from pathlib import Path
 
 from nubi.__main__ import main
 from nubi.brain import Nubi
@@ -86,3 +87,95 @@ def test_cli_eval_teach_and_train(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Antes:" in out and "Aprendizado forçado" in out and "Linguagem neural" in out and "Avaliação:" in out
     assert Nubi(tmp_path / "cerebro").chat("qual é o meu time")["reply"] == "O seu time é o Grêmio."
+
+
+# ------------------------------------------------------------------ rótulos esgotados, rebuild e frases inéditas
+def _fill_labels(n, keep=0):
+    """Ocupa os rótulos da rede (sobram ``keep``) para simular o cérebro cheio."""
+    while len(n.labels) < n.capacity - keep:
+        n.labels.append({"name": f"custom:enchimento{len(n.labels)}", "kind": "custom", "desc": "", "response": "", "n": 0})
+
+
+def test_when_the_labels_run_out_teaching_degrades_to_a_text_card_instead_of_crashing(tmp_path):
+    n = Nubi(tmp_path / "nb", bootstrap=False)
+    _fill_labels(n)
+    assert not n.has_room("custom:qualquer")
+    r = n.chat("aprenda: qual é a cor do meu carro => O seu carro é vermelho")           # antes: ValueError derrubava o terminal
+    assert "rótulos" in r["reply"] and r["learned"] == "par guardado como cartão"
+    assert "vermelho" in n.chat("qual é a cor do meu carro")["reply"], "a busca nos cartões acha a resposta guardada"
+    n.chat("aprenda que o meu carro é um fusca azul de 1975")                              # fato também não derruba
+    assert any("fusca" in c["text"] for c in n.cards)
+    assert n.stats["taught_as_card"] == 1
+
+
+def test_batch_teaching_survives_a_full_brain_and_reports_what_became_a_card(tmp_path):
+    n = Nubi(tmp_path / "nb", bootstrap=False)
+    _fill_labels(n, keep=1)
+    arq = tmp_path / "licao.txt"
+    arq.write_text("primeira pergunta aqui => primeira resposta\nsegunda pergunta aqui => segunda resposta\nterceira pergunta aqui => terceira resposta\n", encoding="utf-8")
+    r = teach_file(n, arq)
+    assert r["answers"] == 1 and r["cards"] == 2
+    from nubi.evaluate import format_teach
+    assert "2 resposta(s) foram para a memória de textos" in format_teach(r)
+
+
+def test_memory_and_language_saves_leave_no_temporary_files(tmp_path):
+    n = Nubi(tmp_path / "nb")
+    n.cards = [{"id": str(i), "topic": "nubi", "kind": "README", "title": "t", "text": f"A nubi aprende o sistema número {i} em segundo plano. A rede de picos decide o assunto.", "ref": "x"} for i in range(20)]
+    assert n.train_language(epochs=2)["ok"]
+    n.save()
+    assert sorted(p.name for p in (tmp_path / "nb").iterdir()) == ["brain.npz", "lm.npz", "memory.npz", "mind.json"]
+
+
+def test_stems_let_the_net_recognise_another_inflection_of_the_same_verb():
+    from nubi import text as T
+    a, b = T.features("treine a linguagem"), T.features("treinar linguagens")
+    assert "p:trei" in a and "p:trei" in b and "p:ling" in a and "p:ling" in b
+    assert not any(f.startswith("p:") for f in T.features("oi nubi"))
+
+
+def test_rebuild_recreates_the_net_but_keeps_everything_that_was_taught(tmp_path):
+    n = Nubi(tmp_path / "nb")
+    n.chat("aprenda: qual é a minha comida favorita => Lasanha de berinjela")
+    n.chat("aprenda que a feijoada se serve aos sábados na casa da vó")
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "README.md").write_text("# Loja\n\nA loja vende café e pão. O café é moído na hora.\n\n## Entregas\n\nEntregamos em toda a cidade. A entrega leva uma hora.\n")
+    n.study(proj, max_cards_per_topic=10, epochs=1)
+    cards, w_before = len(n.cards), n.net.w.copy()
+    n.stats["rewards_pos"] = 123
+    r = n.rebuild(force=False)
+    assert r["ok"] and r["replayed"] >= 2 and r["cards"] == cards and r["backup"]
+    assert (tmp_path / Path(r["backup"]).name / "brain.npz").exists(), "a pasta antiga fica guardada"
+    assert not (n.net.w == w_before).all(), "a rede foi recriada"
+    assert n.stats["rewards_pos"] == 123 and n.stats["rebuilt"] == 1
+    assert n.chat("qual é a minha comida favorita?")["reply"] == "Lasanha de berinjela"
+    assert "feijoada" in n.chat("quando se serve feijoada?")["reply"]
+    assert n.chat("oi")["label"] == "saudacao"
+    assert Nubi(tmp_path / "nb").chat("qual é a minha comida favorita?")["reply"] == "Lasanha de berinjela", "sobrevive ao reinício"
+
+
+def test_cli_rebuild_and_eval_with_a_benchmark_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("NUBI_HOME", str(tmp_path / "cerebro"))
+    bench = tmp_path / "b.txt"
+    bench.write_text("# frases inéditas\nolá, como vai você hoje -> saudacao\nme mostre o que posso pedir -> ajuda\nfrase com rótulo que não existe -> custom:nada\n", encoding="utf-8")
+    assert main(["--eval", str(bench)]) == 0
+    out = capsys.readouterr().out
+    assert "Benchmark (2 frases inéditas" in out and "1 sem rótulo no cérebro" in out
+    assert main(["--rebuild"]) == 0
+    assert "Cérebro recriado" in capsys.readouterr().out
+
+
+def test_the_shipped_brain_keeps_its_quality(tmp_path):
+    """Guarda de regressão do cérebro que vai no projeto (cerebro/): não pode piorar sem alguém perceber."""
+    import shutil
+    from nubi.evaluate import parse_benchmark, run_benchmark
+    root = Path(__file__).resolve().parents[1]
+    shutil.copytree(root / "cerebro", tmp_path / "nb")
+    n = Nubi(tmp_path / "nb", autosave=False)
+    e = evaluate(n)
+    assert e["full"] >= 0.97, f"rede + memória no que foi ensinado: {e['full']}"
+    assert e["mood"] >= 0.8, f"humor: {e['mood']}"
+    blind = run_benchmark(n, parse_benchmark((root / "licoes" / "benchmark_cego.txt").read_text(encoding="utf-8")))
+    assert blind["n"] >= 30 and blind["full"] >= 0.5, f"frases inéditas do conjunto cego: {blind['full']} ({blind['wrong'][:3]})"
+    assert n.chat("como exporto o cérebro?")["reply"].startswith("Rode «python -m nubi --export")

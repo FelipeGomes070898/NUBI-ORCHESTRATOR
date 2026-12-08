@@ -14,9 +14,10 @@ def main(argv=None) -> int:
     ap.add_argument("--force", action="store_true", help="aprendizado FORÇADO: treina até acertar tudo que foi ensinado e sai")
     ap.add_argument("--lang", nargs="?", const="", default=None, metavar="ARQUIVO_OU_PASTA", help="treina a linguagem neural (opcional: com mais texto de .txt/.md de um arquivo ou pasta) e sai")
     ap.add_argument("--write", default="", metavar="TEMA", help="escreve algumas frases sobre o tema com a linguagem neural e sai")
-    ap.add_argument("--eval", action="store_true", help="avalia o aprendizado (acerto da rede, paráfrases, humor, linguagem) e sai")
+    ap.add_argument("--eval", nargs="?", const="", default=None, metavar="BENCHMARK", help="avalia o aprendizado (acerto da rede, paráfrases, humor, linguagem) e sai; com um arquivo «frase -> rótulo», mede também nessas frases inéditas")
     ap.add_argument("--teach", default="", metavar="ARQUIVO", help="ensina em lote: um arquivo com «frase => resposta», «frase -> intenção» ou «fato: …» por linha, e sai")
     ap.add_argument("--train", nargs="?", const="", default=None, metavar="PASTA", help="treino completo: estuda a pasta (padrão: este projeto), força o aprendizado, treina a linguagem e avalia")
+    ap.add_argument("--rebuild", action="store_true", help="recria a rede do zero e reensina tudo que ela sabia (use depois de mudar a codificação do texto ou as frases de fábrica) e sai")
     ap.add_argument("--export", default="", help="salva o cérebro num .zip e sai")
     ap.add_argument("--import", dest="import_", default="", help="troca o cérebro por um .zip exportado")
     a = ap.parse_args(argv)
@@ -38,9 +39,16 @@ def main(argv=None) -> int:
         from .force import format_report
         print(format_report(n.force()))
         return 0
-    if a.eval:
+    if a.rebuild:
+        r = n.rebuild()
+        print(f"Cérebro recriado: {r['replayed']} exemplos reensinados, {r['labels']} rótulos, {r['cards']} trechos, {r['seconds']} s. Cópia antiga: {r['backup'] or '—'}")
+        f = r.get("forced") or {}
+        if f:
+            print(f"  Aprendizado forçado: acerto só da rede {round(f['before'] * 100)} % → {round(f['after'] * 100)} %, paráfrases inéditas {round(f['generalization_after'] * 100)} %")
+        return 0
+    if a.eval is not None:
         from .evaluate import evaluate, format_eval
-        print(format_eval(evaluate(n)))
+        print(format_eval(evaluate(n, a.eval or None)))
         return 0
     if a.teach:
         from .evaluate import format_teach, teach_file

@@ -94,6 +94,19 @@ class Nubi:
         self.n_sens = len(T.SENSORS)
         self.n_text = self.net.n_in - self.n_sens
 
+    def has_room(self, name: str = "") -> bool:
+        """Ainda cabe um rótulo novo (ou ``name`` já existe)? A rede tem um número fixo de populações de saída."""
+        return (bool(name) and self.label_index(name) is not None) or len(self.labels) < self.capacity
+
+    def store_pair(self, phrase: str, response: str) -> None:
+        """Guarda «pergunta → resposta» como cartão de fato quando não sobra rótulo: a busca nos cartões a encontra depois (não treina a rede)."""
+        with self.lock:
+            self.cards = [c for c in self.cards if not (c.get("kind") == "fato" and c.get("title") == phrase[:60] and c.get("ref") == "ensinado por você (sem rótulo)")]
+            self.cards.append({"id": f"par{len(self.cards)}{int(time.time() * 1000)}", "topic": "memoria", "kind": "fato", "title": phrase[:60], "text": response,
+                               "ref": "ensinado por você (sem rótulo)"})
+            self._learn_vocab(phrase + " " + response)
+            self.stats["taught_as_card"] = self.stats.get("taught_as_card", 0) + 1
+
     def label_neurons(self, i: int) -> np.ndarray:
         return np.arange(self.net.out0 + i * self.npl, self.net.out0 + (i + 1) * self.npl)
 
@@ -398,7 +411,9 @@ class Nubi:
             if self.lm is not None:
                 self.lm.save(self.dir / "lm.npz")
             self.net.save(self.dir / "brain.npz")
-            np.savez_compressed(self.dir / "memory.npz", mem=np.packbits(self.mem, axis=1) if len(self.mem) else np.zeros((0, 1), np.uint8), n=np.array(self.mem.shape[1] if self.mem.ndim == 2 else 0))
+            tmp_mem = self.dir / "memory.tmp.npz"                     # grava num arquivo temporário e troca: uma queda no meio não deixa a memória pela metade
+            np.savez_compressed(tmp_mem, mem=np.packbits(self.mem, axis=1) if len(self.mem) else np.zeros((0, 1), np.uint8), n=np.array(self.mem.shape[1] if self.mem.ndim == 2 else 0))
+            tmp_mem.replace(self.dir / "memory.npz")
             tmp = self.dir / "mind.json.tmp"
             tmp.write_text(json.dumps(self._mind(), ensure_ascii=False), encoding="utf-8")
             tmp.replace(self.dir / "mind.json")
@@ -446,6 +461,52 @@ class Nubi:
             home.rename(bak)
         tmp.rename(home)
         return cls(home)
+
+    def rebuild(self, force: bool = True, backup: bool = True) -> dict:
+        """Recria a rede do zero (mesmo tamanho e semente) e reensina TUDO que ela sabia: lições, respostas, fatos, cartões estudados.
+
+        Use quando a codificação do texto ou as frases de fábrica mudam (os pesos antigos deixam de servir) ou para zerar um cérebro bagunçado
+        sem perder o que foi ensinado. Mantém linguagem neural, preferências, histórico e estatísticas. Guarda uma cópia da pasta antiga."""
+        import shutil
+        with self.lock:
+            t0 = time.time()
+            old_labels = [dict(l) for l in self.labels if l["kind"] in ("custom", "topic")]
+            examples = [list(e) for e in self.examples]
+            cards, prefs, stats, history, lm, study = self.cards, self.prefs, dict(self.stats), self.history, self.lm, dict(self.study_state)
+            bak = None
+            if backup and any((self.dir / f).exists() for f in ("brain.npz", "mind.json")):
+                self.save()
+                bak = self.dir.with_name(f"{self.dir.name}.antes_do_rebuild_{int(time.time())}")
+                shutil.copytree(self.dir, bak)
+            self.net = SpikingNet(self.net.N, seed=self.net.seed)
+            self.labels, self.df, self.n_docs = [], {}, 0
+            self.stats = {"created": stats.get("created", time.time()), "messages": 0, "taught": 0, "rewards_pos": 0, "rewards_neg": 0, "studied": 0}   # o reaquecimento do humor não soma nos contadores antigos
+            self.examples, self._ex_keys = [], set()
+            self.mem, self.mem_lab, self.last, self.pending = np.zeros((0, self.net.n_hid), bool), [], None, None
+            self._init_geometry()
+            self.mem = np.zeros((0, self.net.n_hid), bool)
+            from .actions import bootstrap_brain
+            bootstrap_brain(self)
+            for l in old_labels:                                              # rótulos de assunto e respostas ensinadas voltam com o texto das respostas
+                self.add_label(l["name"], l["kind"], l.get("desc", ""), l.get("response", ""))
+            self.cards = cards
+            for c in cards:
+                self._learn_vocab(c["title"] + " " + c["text"])
+            replayed = 0
+            for text, label, kind in examples:
+                if self.label_index(label) is not None:
+                    self.teach(text, label, kind=kind, passes=3, add_vocab=True)
+                    replayed += 1
+            self.prefs, self.stats, self.history, self.lm = prefs, stats, history, lm
+            self.study_state.update(study)
+            self.stats["rebuilt"] = self.stats.get("rebuilt", 0) + 1
+            rep = {"ok": True, "replayed": replayed, "labels": len(self.labels), "cards": len(self.cards), "backup": str(bak) if bak else "", "seconds": round(time.time() - t0, 1)}
+            if force:
+                from .force import force_learn
+                f = force_learn(self)
+                rep["forced"] = {k: f.get(k) for k in ("examples", "before", "after", "generalization_after", "seconds")}
+            self.save()
+            return rep
 
     def summary(self) -> dict:
         n = self.net

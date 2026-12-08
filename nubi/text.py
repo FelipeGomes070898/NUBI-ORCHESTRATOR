@@ -31,12 +31,21 @@ def tokens(text: str, keep_stop: bool = False) -> list[str]:
     return out
 
 
+STEM = 4
+
+
 def features(text: str) -> Counter:
-    """Unigramas e bigramas (a ordem importa um pouco) de uma frase."""
+    """Unigramas, bigramas (a ordem importa um pouco) e radicais (``p:trei`` para treine/treino/treinar) de uma frase.
+
+    O radical deixa a rede reconhecer a mesma ideia em outra flexão do verbo, sem ter visto aquela palavra exata: nos testes com frases
+    inéditas ele melhorou o acerto nas três sementes de rede experimentadas."""
     tk = tokens(text)
     c = Counter(tk)
     for a, b in zip(tk, tk[1:]):
         c[a + "_" + b] += 1
+    for w in tk:
+        if len(w) > STEM:
+            c["p:" + w[:STEM]] += 1
     return c
 
 

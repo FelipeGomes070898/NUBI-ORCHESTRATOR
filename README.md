@@ -10,13 +10,15 @@ python -m nubi --train              # TREINO COMPLETO: estuda este projeto, for�
 python -m nubi --train PASTA        # o mesmo, estudando outra pasta (o código/README do seu projeto)
 python -m nubi --teach licoes/nubi.txt  # ensina em lote: um arquivo com uma lição por linha (veja abaixo)
 python -m nubi --eval               # boletim: quanto ela acerta (rede sozinha, paráfrases inéditas, humor, linguagem)
+python -m nubi --eval licoes/benchmark_cego.txt  # + acerto em frases inéditas escritas à mão («frase -> rótulo»)
+python -m nubi --rebuild            # recria a rede do zero e reensina tudo que ela sabia (depois de mudar a codificação ou as frases de fábrica)
 python -m nubi --study PASTA        # estuda o código/README de uma pasta
 python -m nubi --force              # aprendizado FORÇADO: treina até acertar tudo que ela já foi ensinada
 python -m nubi --lang [ARQUIVO|PASTA]  # treina a linguagem neural (opcional: com mais texto .txt/.md seu)
 python -m nubi --write "rede neural"   # ela escreve frases sobre o tema com a linguagem neural
 python -m nubi --home ~/Drive/nubi  # cérebro numa pasta sua (ex.: Drive sincronizado)
 python -m nubi --export cerebro.zip # / --import cerebro.zip: leva o cérebro para outro computador
-pytest                              # 36 testes (~8 min: cada cérebro novo treina o humor por reforço)
+pytest                              # 42 testes (~10 min: cada cérebro novo treina o humor por reforço)
 ```
 
 ## Como treiná-la (o ciclo)
@@ -35,11 +37,21 @@ pytest                              # 36 testes (~8 min: cada cérebro novo trei
    `python -m nubi --teach licoes/minhas.txt`. O arquivo `licoes/nubi.txt` é o exemplo que já foi ensinado ao cérebro desta pasta.
 2. **Force.** `python -m nubi --force` (ou «force o aprendizado» no chat) treina até a rede de picos acertar sozinha o que foi ensinado. Com muita lição nova pode precisar de duas rodadas (cada uma tem 120 s de limite).
 3. **Meça.** `python -m nubi --eval` (ou «avalie-se») mostra o acerto só com a rede, com rede + memória de padrões, em paráfrases que ela nunca viu, o humor e a linguagem. Compare antes e depois; se piorou, importe o cérebro anterior ou corrija com «errado»/«certo».
+   **Cuidado com o número fácil:** as «paráfrases inéditas» do `--eval` são geradas dos próprios exemplos (tirar uma palavra, trocar a ordem) e dão ~70 %. Frases realmente novas, escritas por uma pessoa, são bem mais difíceis: por isso existem `licoes/benchmark.txt` (para ajustar) e `licoes/benchmark_cego.txt` (só para medir; não ajuste olhando para ele). Escreva o seu próprio com suas frases.
 4. **Dê texto.** `python -m nubi --lang PASTA_COM_TXT_MD` treina a linguagem neural com o seu texto em português; a perplexidade de validação cai conforme o corpus cresce.
 
-`--train` faz 1 (estudo do código), 2, 4 e 3 de uma vez. Estado do cérebro desta pasta (12/11/2026): 213 exemplos ensinados, 40 rótulos, 94 trechos, 69 mil sinapses;
-acerto só com a rede **92 %**, rede + memória **100 %**, paráfrases inéditas **70 %**, humor **86 %**, linguagem: perplexidade de validação 185 (era 224).
-O que ela ainda erra só com a rede são saudações curtas («boa noite») e frases genéricas («quais comandos»); a memória de padrões cobre isso na conversa.
+`--train` faz 1 (estudo do código), 2, 4 e 3 de uma vez. Se mudar a codificação do texto ou as frases de fábrica, `--rebuild` recria a rede e reensina tudo (guarda uma cópia da pasta antiga). Estado do cérebro desta pasta (12/2026): 320 exemplos ensinados (196 frases de partida + lições), 40 rótulos, 94 trechos, 69 mil sinapses.
+Acerto no que foi ensinado: só a rede **82 %**, rede + memória **99 %**; humor **86 %**; linguagem com perplexidade de validação 185.
+
+| Frases inéditas escritas à mão (só intenções) | Cérebro original | Agora |
+|---|---|---|
+| Conjunto de ajuste (55 frases), rede + memória | 42 % | **62 %** |
+| Conjunto cego (30 frases), rede + memória | 33 % | **63 %** |
+| Conjunto cego (30 frases), só a rede | 20 % | **50 %** |
+
+O ganho veio de mais frases de partida por intenção e dos radicais das palavras («treine/treino/treinar» compartilham picos). Ainda erra frases de poucas
+palavras e pedidos muito diferentes dos exemplos: a rede só generaliza entre palavras que aparecem no treino, então o que mais ajuda é ensinar mais jeitos de pedir a mesma coisa.
+Se os 50 rótulos acabarem, as respostas ensinadas passam a ser guardadas como cartões de texto (a busca acha por palavras parecidas) em vez de dar erro.
 
 No chat: «force o aprendizado» · «treine a linguagem» · «avalie-se» · «fale sobre …» · «continue: …».
 

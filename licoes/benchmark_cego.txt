@@ -1,0 +1,38 @@
+# Conjunto CEGO: escrito depois de ajustar a codificação e as frases de partida, e usado só para medir. Não ajuste a Nubi olhando para ele.
+# Use:  python -m nubi --eval licoes/benchmark_cego.txt
+bom dia, como você está hoje -> saudacao
+boa noite, tudo tranquilo -> saudacao
+olá nubi, prazer -> saudacao
+você é de carne e osso -> quem_e
+conte-me quem você é -> quem_e
+qual o tamanho da sua rede neural -> quem_e
+como você consegue aprender -> quem_e
+o que eu posso te perguntar -> ajuda
+quais ordens você entende -> ajuda
+me explique o que você sabe fazer -> ajuda
+o painel está ligado -> status
+o motor de geração está ativo -> status
+dá uma olhada no estado geral -> status
+exiba os projetos que eu tenho -> projetos
+quero listar todos os meus vídeos -> projetos
+gere um vídeo curto sobre dinossauros -> criar_video
+preciso que você crie um vídeo sobre o império romano -> criar_video
+dê sugestões de capa para o meu vídeo -> ideias_thumb
+quais miniaturas combinam com o vídeo -> ideias_thumb
+busque no youtube o que viralizou -> descobrir
+ache vídeos com milhões de views -> descobrir
+pesquise o que está em alta no youtube agora -> descobrir
+leia todo o código e atualize o que sabe -> estudar
+estude de novo a pasta do projeto -> estudar
+treine de novo até acertar -> forcar_aprendizado
+repita o treino forçado -> forcar_aprendizado
+treine a sua linguagem neural de novo -> treinar_linguagem
+melhore a sua escrita treinando -> treinar_linguagem
+escreva um pequeno texto sobre o reforço -> falar
+fale-me algo sobre a memória -> falar
+de que forma exporto o cérebro -> custom:como-exporto-o-cerebro
+como salvar o cérebro para outro computador -> custom:como-exporto-o-cerebro
+como carrego um cérebro de outro computador -> custom:como-importo-um-cerebro
+em que pasta o cérebro é guardado -> custom:onde-fica-o-seu-cerebro
+como saber o quanto você acerta -> custom:como-vejo-quanto-voce-acerta
+qual comando faz o treino completo -> custom:como-faco-o-treino-completo

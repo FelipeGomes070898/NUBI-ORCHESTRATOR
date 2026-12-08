@@ -90,8 +90,9 @@ def nubi(trained, tmp_path):
     return Nubi(d, autosave=True)
 
 def test_nubi_learns_the_basic_intentions_from_a_few_examples_and_understands_rewordings(trained):
+    total = sum(len(ps) for _d, ps in INTENTS.values())
     ok = sum(trained.think(p, kinds=("intent",))["label"] == name for name, (_d, ps) in INTENTS.items() for p in ps)
-    assert ok >= 55, f"{ok}/58 frases de treino"
+    assert ok >= 0.95 * total, f"{ok}/{total} frases de treino"
     tests = {"saudacao": ["oi nubi tudo bem", "olá, tudo bem?"], "quem_e": ["quantos neurônios você tem?", "você é uma rede neural?"],
              "status": ["como está o sistema", "o maestro está ligado?"], "criar_video": ["crie um vídeo sobre a queda do muro de berlim", "faça um vídeo curto sobre a lua"],
              "ajuda": ["o que você sabe fazer", "quais são os comandos"], "estudar": ["estude o código"], "projetos": ["liste meus projetos"],

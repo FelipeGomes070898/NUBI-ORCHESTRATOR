@@ -1,0 +1,68 @@
+# Benchmark: reformulações escritas à mão que NUNCA são ensinadas. Formato: frase -> rótulo.
+# Use:  python -m nubi --eval licoes/benchmark.txt   (não rode --teach neste arquivo: ele perde o sentido de teste)
+e aí tudo certo -> saudacao
+bom dia nubi -> saudacao
+boa noite pra você -> saudacao
+oi oi -> saudacao
+salve -> saudacao
+ola, tudo bem com voce -> saudacao
+boa tarde nubi -> saudacao
+opa, beleza -> saudacao
+me fale sobre você -> quem_e
+o que você é exatamente -> quem_e
+de que é feita a sua rede -> quem_e
+você é uma inteligência artificial -> quem_e
+como é o seu cérebro por dentro -> quem_e
+quantas sinapses você possui -> quem_e
+quais são as coisas que posso te pedir -> ajuda
+me mostra os comandos -> ajuda
+o que dá pra fazer com você -> ajuda
+preciso de ajuda -> ajuda
+lista o que você faz -> ajuda
+o sistema está de pé -> status
+tem algo rodando agora -> status
+como anda o maestro -> status
+me dá o status geral -> status
+está tudo funcionando -> status
+mostre os meus vídeos -> projetos
+quais projetos existem -> projetos
+me lista o que já foi produzido -> projetos
+quero ver meus projetos recentes -> projetos
+gere um vídeo sobre a revolução francesa -> criar_video
+faz um vídeo sobre buracos negros -> criar_video
+quero produzir um vídeo sobre o egito -> criar_video
+monte um vídeo sobre a copa de 70 -> criar_video
+sugestões de capa para o vídeo -> ideias_thumb
+ideias de miniatura pro último vídeo -> ideias_thumb
+que thumbnail combina com meu vídeo -> ideias_thumb
+procure vídeos que estão bombando -> descobrir
+ache conteúdos virais da semana no youtube -> descobrir
+quais vídeos explodiram de views recentemente -> descobrir
+pesquise tendências do youtube -> descobrir
+leia o código-fonte e aprenda -> estudar
+atualize o que você sabe do sistema -> estudar
+reestude o projeto -> estudar
+estude o repositório -> estudar
+treine mais até acertar tudo -> forcar_aprendizado
+force o treino -> forcar_aprendizado
+repita o aprendizado até errar menos -> forcar_aprendizado
+faça o treino forçado agora -> forcar_aprendizado
+treine seu modelo de linguagem -> treinar_linguagem
+aprenda a escrever melhor -> treinar_linguagem
+estude a linguagem neural -> treinar_linguagem
+treine sua escrita -> treinar_linguagem
+escreva algo sobre redes neurais -> falar
+diga alguma coisa sobre o aprendizado -> falar
+fale um pouco sobre o humor -> falar
+redija um texto sobre sinapses -> falar
+de que jeito eu exporto o cérebro -> custom:como-exporto-o-cerebro
+como salvo o seu cérebro num zip -> custom:como-exporto-o-cerebro
+exportar cérebro como faz -> custom:como-exporto-o-cerebro
+como eu importo um cérebro -> custom:como-importo-um-cerebro
+trocar o cérebro por um arquivo zip -> custom:como-importo-um-cerebro
+em qual pasta fica o seu cérebro -> custom:onde-fica-o-seu-cerebro
+onde ficam os seus arquivos de cérebro -> custom:onde-fica-o-seu-cerebro
+como eu meço o seu acerto -> custom:como-vejo-quanto-voce-acerta
+mostra quanto você acerta -> custom:como-vejo-quanto-voce-acerta
+qual o comando do treino completo -> custom:como-faco-o-treino-completo
+como rodo o treino todo de uma vez -> custom:como-faco-o-treino-completo

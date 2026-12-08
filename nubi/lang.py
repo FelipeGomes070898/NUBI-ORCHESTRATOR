@@ -266,6 +266,7 @@ class NeuralLM:
     # ------------------------------------------------------------------ persistência
     def save(self, path: Path) -> None:
         path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp.npz")
         ng = [[list(k), {str(a): b for a, b in v.items()}] for k, v in self.ngram.items()]
         bg = [[list(k), {str(a): b for a, b in v.items()}] for k, v in self.bigram.items()]

@@ -36,6 +36,33 @@ INTENTS = {
     "falar": ("Escrever com a linguagem neural", ["fale sobre", "escreva sobre", "escreva um texto sobre", "diga algo sobre", "me explique falando sobre", "write something about"]),
 }
 
+# Mais frases de partida por intenção (jeitos diferentes de pedir a mesma coisa: informal, formal, pergunta, ordem).
+# São o que mais ajuda a Nubi a entender frases que nunca viu: a rede só generaliza entre palavras que aparecem nos exemplos.
+_MORE = {
+    "saudacao": ["olá", "e aí", "fala nubi", "tudo bem com você", "como vai você", "hey nubi", "oi, bom dia", "olá, boa tarde", "boa noite nubi", "e ae", "hi nubi", "tudo joia"],
+    "quem_e": ["quem é a nubi", "me conte sobre você", "o que você é", "você é uma ia", "como é feita a sua rede", "de que você é feita", "quantas sinapses você tem", "você pensa de verdade",
+               "explique como você funciona por dentro", "o que é uma rede de picos", "qual é a sua arquitetura", "quem criou você"],
+    "ajuda": ["o que você consegue fazer", "quais são os seus comandos", "lista de comandos", "como uso você", "me diga o que posso pedir", "preciso de ajuda com a nubi", "quais são as suas funções",
+              "o que você faz", "me mostre as opções", "como eu começo"],
+    "status": ["o sistema está online", "como está o maestro", "o maestro está funcionando", "tem produção em andamento", "algum vídeo está sendo gerado", "está tudo certo com o sistema",
+               "qual o estado do sistema", "o servidor está de pé", "me diga o status", "como andam as produções"],
+    "projetos": ["quais são os meus projetos", "lista de vídeos", "mostre os vídeos que fiz", "meus vídeos recentes", "me mostre o que já foi gerado", "quais projetos eu tenho", "ver meus projetos"],
+    "criar_video": ["crie um vídeo", "faça um vídeo sobre", "quero gerar um vídeo sobre", "produza um vídeo curto sobre", "monte um vídeo de", "preciso de um vídeo de", "pode criar um vídeo sobre",
+                    "gera um vídeo sobre", "novo vídeo sobre", "crie um filme sobre"],
+    "ideias_thumb": ["ideias de capa", "me dê ideias de miniatura", "sugira miniaturas", "como fazer a thumb do vídeo", "thumbnail para o vídeo", "preciso de uma capa pro vídeo",
+                     "sugestões de thumbnail", "ideias para a miniatura"],
+    "descobrir": ["pesquise vídeos que estão em alta", "o que está viralizando no youtube", "ache vídeos virais", "procure tendências no youtube", "busque vídeos com muitas visualizações",
+                  "vídeos virais da semana", "descubra o que está bombando", "pesquise no youtube vídeos de sucesso recente"],
+    "estudar": ["estude o código-fonte", "leia o projeto e aprenda", "aprenda o código", "atualize seu conhecimento do sistema", "reestude o código", "estude o repositório", "releia o código",
+                "estude a pasta do projeto"],
+    "forcar_aprendizado": ["force o treino", "treine até acertar tudo", "faça o aprendizado forçado", "reforce o treino", "repita o treino até errar menos", "treino forçado agora", "force a aprendizagem",
+                           "treine de novo até acertar"],
+    "treinar_linguagem": ["treine a linguagem neural", "treine sua escrita", "aprenda a escrever", "estude a fala", "treine o seu modelo de linguagem", "melhore sua linguagem", "treine a sua fala"],
+    "falar": ["fale sobre", "escreva algo sobre", "diga alguma coisa sobre", "escreva um parágrafo sobre", "me conte algo sobre", "redija sobre", "fale um pouco sobre", "escreva um texto curto sobre"],
+}
+for _k, _extra in _MORE.items():
+    INTENTS[_k] = (INTENTS[_k][0], INTENTS[_k][1] + [x for x in _extra if x not in INTENTS[_k][1]])
+
 SENSOR_PATTERNS = {                      # humor ideal para cada situação (o «ambiente» que dá a recompensa no aprendizado por reforço)
     "ALERTA": [{"ERROR": 1.0, "WORK": 0.3}, {"ERROR": 0.8}, {"ERROR": 1.0, "WEB": 1.0}],
     "COMEMORAR": [{"SUCCESS": 1.0, "SOCIAL": 0.3}, {"SUCCESS": 0.8, "WEB": 1.0}, {"SUCCESS": 1.0}],
@@ -158,7 +185,8 @@ def _converse(n, raw: str, t: str, studio) -> dict:
         fact = m.group(1).strip()
         n.cards.append({"id": f"fato{len(n.cards)}{int(time.time())}", "topic": "memoria", "kind": "fato", "title": fact[:60], "text": fact, "ref": "ensinado por você"})
         n._learn_vocab(fact)
-        n.teach(fact, "topic:memoria", kind="topic", desc="O que você me ensinou", passes=3)
+        if n.has_room("topic:memoria"):
+            n.teach(fact, "topic:memoria", kind="topic", desc="O que você me ensinou", passes=3)
         return _reply(n, f"Anotei e aprendi: «{fact}». Pode me perguntar sobre isso depois.", learned="fato novo", label="topic:memoria", kind="topic")
     # 2b) aprendizado forçado e linguagem neural (comandos)
     asks = EXPLAIN.match(t) is not None                                   # «como funciona o aprendizado forçado?» é pergunta, não comando
@@ -276,6 +304,11 @@ def _teach_pair(n, phrase: str, response: str) -> dict:
         n.teach(phrase, intent, kind="intent", passes=3)
         return _reply(n, f"Aprendi: quando você disser «{phrase}», eu faço «{intent}». 🧠", learned=f"{phrase} → {intent}", label=intent, kind="intent")
     name = "custom:" + _slug(phrase)
+    if not n.has_room(name):                                            # os rótulos da rede acabaram: guarda como cartão (a busca acha), sem treinar a rede
+        n.store_pair(phrase, response)
+        return _reply(n, f"Anotei «{phrase}» → «{response[:120]}», mas os {n.capacity} rótulos da minha rede já estão em uso: guardei na memória de textos "
+                         "(eu acho por palavras parecidas, sem treinar os neurônios). Para ter respostas exatas, use mais neurônios (--neurons, até 1000) ou crie um cérebro novo.",
+                      learned="par guardado como cartão", label="topic:memoria", kind="topic")
     n.teach(phrase, name, kind="custom", desc=phrase[:60], response=response, passes=3)
     n._learn_vocab(phrase)
     return _reply(n, f"Aprendi: quando você disser «{phrase}», eu respondo «{response[:120]}». Pode testar!", learned=f"{phrase} → resposta", label=name, kind="custom")

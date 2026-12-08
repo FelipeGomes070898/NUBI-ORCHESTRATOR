@@ -7,9 +7,11 @@ import re
 import unicodedata
 from collections import Counter
 
+# Obs.: «você/voce/vc» NÃO são palavras vazias aqui: «me fale sobre você» e «fale sobre redes» são pedidos diferentes (nos testes com frases
+# inéditas, manter o pronome melhorou a decisão nas três sementes de rede experimentadas).
 STOP = set("""a o as os um uma uns umas de do da dos das em no na nos nas por para com sem sob sobre entre e ou que se ao aos à às pelo pela
 pelos pelas como mais mas já não nao é são foi ser tem ter há the of and in on at to for with by from is are was it its this that an be you your
-eu me meu minha você voce vc pra pro isso isto esse essa esses essas aquele aquela ele ela eles elas nós seu sua""".split())
+eu me meu minha pra pro isso isto esse essa esses essas aquele aquela ele ela eles elas nós seu sua""".split())
 
 SENSORS = ["TYPING", "WORK", "WEB", "NOVELTY", "SILENCE", "SOCIAL", "ERROR", "SUCCESS"]
 

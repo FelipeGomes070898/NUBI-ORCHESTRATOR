@@ -179,3 +179,22 @@ def test_the_shipped_brain_keeps_its_quality(tmp_path):
     blind = run_benchmark(n, parse_benchmark((root / "licoes" / "benchmark_cego.txt").read_text(encoding="utf-8")))
     assert blind["n"] >= 30 and blind["full"] >= 0.5, f"frases inéditas do conjunto cego: {blind['full']} ({blind['wrong'][:3]})"
     assert n.chat("como exporto o cérebro?")["reply"].startswith("Rode «python -m nubi --export")
+
+
+def test_you_is_not_a_stop_word_so_about_you_differs_from_about_a_topic():
+    from nubi import text as T
+    assert "voce" in T.tokens("me fale sobre você") and T.tokens("me fale sobre você") != T.tokens("fale sobre")
+    assert "voce" in T.tokens("quem é você") and "voce" in T.tokens("o que vc faz") or "vc" in T.tokens("o que vc faz")
+
+
+def test_the_benchmark_reports_how_often_it_is_right_when_it_decides_to_act(tmp_path):
+    from nubi.actions import min_confidence
+    from nubi.evaluate import run_benchmark
+    n = Nubi(tmp_path / "nb")
+    r = run_benchmark(n, [("oi", "saudacao"), ("quem é você", "quem_e"), ("zzz qqq www", "ajuda")])
+    assert r["n"] == 3 and r["sure"] >= 2 and r["sure_ok"] >= 2 and 0 <= r["sure_acc"] <= 1
+    assert all("confidence" in w for w in r["wrong"])
+    assert min_confidence("intent") > min_confidence("topic")
+    txt = format_eval({"examples": 1, "labels": 1, "cards": 0, "synapses": 1, "seconds": 0, "net": 1, "full": 1, "paraphrases": 0, "paraphrase": 1, "mood": 1,
+                       "language": None, "by_kind": {}, "wrong": [], "bench": r})
+    assert "Quando ela se arrisca a agir" in txt

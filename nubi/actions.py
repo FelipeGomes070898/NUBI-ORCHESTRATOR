@@ -127,6 +127,11 @@ INTENT_ALIASES = {"status": "status", "estado": "status", "projetos": "projetos"
                   "ajuda": "ajuda", "saudacao": "saudacao", "ideias de miniatura": "ideias_thumb", "miniatura": "ideias_thumb"}
 
 
+def min_confidence(kind: str) -> float:
+    """Confiança mínima para a Nubi AGIR sobre o que entendeu (intenção exige mais: agir por palpite errado é pior que perguntar)."""
+    return 0.35 if kind == "intent" else 0.25
+
+
 def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", T.norm(s)).strip("-")[:40] or "x"
 
@@ -215,7 +220,7 @@ def _converse(n, raw: str, t: str, studio) -> dict:
         return _reply(n, "Boa! Reforcei esse caminho na rede. 🧠✨", learned="reforço positivo")
     # 4) pensar: a SNN decide o que você quer
     th = n.think(raw, kinds=("intent", "topic", "custom"))
-    low = th["confidence"] < (0.35 if th["kind"] == "intent" else 0.25) or th["best"] < 0     # agir por palpite errado é pior que perguntar: ação exige mais confiança
+    low = th["confidence"] < min_confidence(th["kind"]) or th["best"] < 0     # agir por palpite errado é pior que perguntar: ação exige mais confiança
     if re.search(r"^\s*(crie|cria|criar|produza|produzir|gere|gerar|fa[cç]a|fazer|monte|montar|quero|preciso|make|create|generate|produce)\b.*\b(v[ií]deos?|clipes?|video)\b", raw, re.I) \
             and not re.search(r"viral|virais|bombando|em alta|trending", raw, re.I) and n.label_index("criar_video") is not None:
         th = dict(th, label="criar_video", kind="intent", best=n.label_index("criar_video"), confidence=1.0)

@@ -42,16 +42,22 @@ def run_benchmark(n, items: list[tuple[str, str]]) -> dict:
     use = [(t, lab) for t, lab in items if lab in known]
     if not use:
         return {"n": 0, "skipped": len(items), "net": None, "full": None, "wrong": []}
-    net_ok = full_ok = 0
+    from .actions import min_confidence
+    net_ok = full_ok = sure = sure_ok = 0
     wrong = []
     for t, lab in use:
         pred, _m = predict_net(n, t)
-        full = n.think(t, kinds=KINDS, record=False)["label"]
+        th = n.think(t, kinds=KINDS, record=False)
+        full = th["label"]
         net_ok += pred == lab
         full_ok += full == lab
+        if th["confidence"] >= min_confidence(th["kind"]) and th["best"] >= 0:          # a conversa agiria (não cairia na busca nem pediria ajuda)
+            sure += 1
+            sure_ok += full == lab
         if full != lab:
-            wrong.append({"text": t[:70], "should": lab, "got": full})
-    return {"n": len(use), "skipped": len(items) - len(use), "net": round(net_ok / len(use), 3), "full": round(full_ok / len(use), 3), "wrong": wrong}
+            wrong.append({"text": t[:70], "should": lab, "got": full, "confidence": round(th["confidence"], 2)})
+    return {"n": len(use), "skipped": len(items) - len(use), "net": round(net_ok / len(use), 3), "full": round(full_ok / len(use), 3), "wrong": wrong,
+            "sure": sure, "sure_ok": sure_ok, "sure_acc": round(sure_ok / sure, 3) if sure else None}
 
 
 def evaluate(n, bench: Path | str | None = None) -> dict:
@@ -97,6 +103,9 @@ def format_eval(r: dict) -> str:
     if b:
         s += (f"\n• Benchmark ({b['n']} frases inéditas escritas à mão): só a rede **{pct(b['net'])}** · rede + memória **{pct(b['full'])}**" +
               (f" ({b['skipped']} sem rótulo no cérebro)" if b["skipped"] else ""))
+        if b.get("sure"):
+            s += (f"\n  Quando ela se arrisca a agir (confiança acima do limiar): **{pct(b['sure_acc'])}** certas ({b['sure_ok']} de {b['sure']}); "
+                  f"nas outras {b['n'] - b['sure']} ela busca nos trechos ou diz que não sabe em vez de agir.")
         if b["wrong"]:
             s += "\n  Erra no benchmark: " + "; ".join(f"«{w['text']}» (deveria ser {w['should']}, deu {w['got']})" for w in b["wrong"][:5])
     lm = r.get("language")

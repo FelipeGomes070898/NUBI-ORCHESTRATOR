@@ -148,6 +148,97 @@ def _remember(n, user, out) -> None:
     del n.history[:-300]
 
 
+# ------------------------------------------------------------------ corretor de digitação (moderado)
+CORR_OFF = re.compile(r"\b(para de me corrigir|pare de me corrigir|nao me corrij\w+|nao precisa me corrigir|sem correcao|nao corrija)\b")
+CORR_ON = re.compile(r"\b(pode me corrigir|me corrij\w+ (?:se|quando)|volte a me corrigir|pode corrigir)\b")
+NOTICE_EVERY = 5          # no máximo um aviso de correção a cada 5 mensagens: ajudar sem encher
+NOTICE_MAX_WORDS = 1      # e só uma palavra por aviso
+
+
+def _corr(n) -> dict:
+    c = n.prefs.setdefault("corretor", {})
+    c.setdefault("modo", "normal")            # normal: usa a correção e avisa de vez em quando · quieto: usa a correção e nunca avisa
+    c.setdefault("grafias", {})               # erro → [palavra, vezes que deu certo]; com 2 acertos a Nubi passa a aceitar essa grafia sozinha
+    c.setdefault("recusadas", [])             # palavras que você rejeitou: nunca mais mexo nelas
+    c.setdefault("avisadas", {})              # palavra → quantas vezes avisei (não repito o mesmo aviso)
+    c.setdefault("turno", 0)
+    c.setdefault("ultimo_aviso", -99)
+    c.setdefault("sem_entender", 0)
+    return c
+
+
+def _corrector_command(n, t: str) -> str | None:
+    c = _corr(n)
+    if CORR_OFF.search(t):
+        c["modo"] = "quieto"
+        return "Combinado: continuo entendendo seus erros de digitação, mas não aviso mais. Se mudar de ideia, diga «pode me corrigir». 🧠"
+    if CORR_ON.search(t):
+        c["modo"] = "normal"
+        return "Certo! Vou te avisar só de vez em quando, sem encher. 🧠"
+    return None
+
+
+def _lexicon(n):
+    from .corretor import Lexico
+    key = (len(n.df), len(n.cards), len(n.examples), len(n.labels))
+    if getattr(n, "_lex_key", None) != key:
+        n._lex, n._lex_key = Lexico(n), key
+    return n._lex
+
+
+def _autocorrect(n, raw: str) -> tuple[str, list[dict]]:
+    """Corrige erros de digitação ANTES de pensar. Não mexe em comandos de ensino, aspas, links, caminhos nem em respostas curtas (sim/não)."""
+    if n.pending or "=>" in raw or "->" in raw or "→" in raw or re.search(r"[\"“”'`/\\@]|https?:|\w\.\w", raw) or TEACH_FACT.match(raw) or TEACH_ARROW.match(raw):
+        return raw, []
+    from .corretor import corrigir
+    c = _corr(n)
+    aceitas = {k: v[0] for k, v in c["grafias"].items() if v[1] >= 2}
+    return corrigir(raw, _lexicon(n), aceitas=aceitas, recusadas=set(c["recusadas"]))
+
+
+def _after_typo(n, raw: str, fixed: str, changes: list[dict], out: dict) -> dict:
+    """Moderação: corrige em silêncio, avisa raramente, aprende com o seu silêncio ou com a sua recusa e, se não entendeu duas vezes seguidas, mostra opções."""
+    c = _corr(n)
+    c["turno"] += 1
+    prev = c.get("ultima")                                           # a correção da mensagem anterior, para ler a sua reação
+    c["ultima"] = None
+    refused = re.match(r"^\s*(nao|n[aã]o era|eu quis dizer|quis dizer|errado)\b", T.norm(raw)) and prev
+    if refused:
+        for ch in prev:
+            if ch["tipo"] == "ortografia":
+                c["recusadas"] = (c["recusadas"] + [T.norm(ch["de"]).lower()])[-60:]
+                c["grafias"].pop(T.norm(ch["de"]).lower(), None)
+        n.reward(-0.3)
+        n.stats["corretor_recusas"] = n.stats.get("corretor_recusas", 0) + 1
+    elif prev and out.get("kind") not in ("unknown", ""):          # seguiu a conversa e deu certo: o palpite de grafia vale
+        for ch in prev:
+            if ch["tipo"] == "ortografia":
+                g = c["grafias"].setdefault(T.norm(ch["de"]).lower(), [T.norm(ch["para"]).lower(), 0])
+                g[1] += 1
+    if changes:
+        n.stats["corretor_correcoes"] = n.stats.get("corretor_correcoes", 0) + len(changes)
+        c["ultima"] = changes
+        if out.get("kind") == "unknown":
+            c["ultima"] = None                                       # nada aprendido com uma correção que não levou a resposta nenhuma
+        shown = [ch for ch in changes if ch["tipo"] in ("ortografia", "cola") and c["avisadas"].get(T.norm(ch["de"]).lower(), 0) < 1]
+        if shown and c["modo"] == "normal" and c["turno"] - c["ultimo_aviso"] >= NOTICE_EVERY and out.get("kind") != "unknown":
+            ch = shown[0]
+            c["avisadas"][T.norm(ch["de"]).lower()] = c["avisadas"].get(T.norm(ch["de"]).lower(), 0) + 1
+            c["ultimo_aviso"] = c["turno"]
+            out["reply"] += f"\n\n_(só um toque: entendi «{ch['de']}» como «{ch['para']}»)_"
+            out["corrected"] = changes
+    if out.get("kind") == "unknown":
+        c["sem_entender"] += 1
+        if c["sem_entender"] >= 2:
+            out["reply"] += "\n\nJá não entendi duas seguidas, desculpe. Quer ver o que sei fazer? Diga «ajuda». Ou me ensine: «aprenda: sua frase => resposta»."
+            c["sem_entender"] = 0
+    else:
+        c["sem_entender"] = 0
+    if len(c["avisadas"]) > 300:
+        c["avisadas"] = dict(list(c["avisadas"].items())[-150:])
+    return out
+
+
 def converse(n, text: str, studio=None) -> dict:
     with n.lock:
         raw = (text or "").strip()
@@ -157,7 +248,13 @@ def converse(n, text: str, studio=None) -> dict:
         n.sensors.update(TYPING=1.0, SOCIAL=1.0, SILENCE=0.0)
         n.sense(studio)
         t = T.norm(raw)
-        out = _converse(n, raw, t, studio)
+        mode_reply = _corrector_command(n, t)
+        if mode_reply:
+            out = _reply(n, mode_reply, label="corretor", kind="intent", confidence=1.0, learned="preferência de correção")
+        else:
+            fixed, changes = _autocorrect(n, raw)
+            out = _converse(n, fixed, T.norm(fixed), studio)
+            out = _after_typo(n, raw, fixed, changes, out)
         out["mood"] = n.mood(studio)["mood"]
         _remember(n, raw, out)
         n._autosave()

@@ -36,7 +36,10 @@ def test_forced_learning_raises_net_only_accuracy_and_keeps_the_mood(tmp_path):
     for i in range(6):                                                   # muitos exemplos parecidos: o ensino normal tem dificuldade
         n.teach(f"quando eu disser palavra{i} comum alfa beta", f"custom:regra{i}", kind="custom", response=f"resposta {i}", passes=1)
     r = force_learn(n, time_budget=90)
-    assert r["ok"] and r["after"] >= 0.9 and r["after"] > r["before"]
+    # Com 196 frases de partida + 6 regras parecidas a saída linear da rede chega a ~85 % sozinha (era ~96 % com 58 frases): é a troca por generalizar
+    # melhor em frases inéditas (33 % -> 63 %). A decisão completa, com a memória de padrões, segue em ~99 %.
+    assert r["ok"] and r["after"] >= 0.8 and r["after"] >= r["before"] + 0.3
+    assert sum(n.think(f"quando eu disser palavra{i} comum alfa beta", kinds=("custom",), record=False)["label"] == f"custom:regra{i}" for i in range(6)) == 6
     assert r["generalization_after"] >= r["generalization_before"]
     assert r["mood_after"] >= r["mood_before"] - 0.05, "corrigir frases não pode estragar o humor"
     assert r["synapses_grown"] >= 0 and n.net.synapses >= 7000

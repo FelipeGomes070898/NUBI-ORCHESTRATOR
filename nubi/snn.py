@@ -242,6 +242,44 @@ class SpikingNet:
         self.reset_state()
         return k
 
+    def grow(self, kind: int, pre: np.ndarray, post: np.ndarray, w: float | np.ndarray = 0.0) -> int:
+        """Sinaptogênese geral: cria sinapses excitatórias plásticas de um tipo (0 entrada→oculta, 1 oculta→oculta, 2 oculta→saída) que ainda não existem.
+        ``pre`` tem de ser neurônio excitatório da camada certa (quem chama escolhe). Devolve quantas criou (ignora pares repetidos)."""
+        pre, post = np.asarray(pre, np.int64), np.asarray(post, np.int64)
+        if not len(pre):
+            return 0
+        have = set(zip(self.pre[self.kind == kind].tolist(), self.post[self.kind == kind].tolist()))
+        seen, keep = set(), []
+        for i, (a, b) in enumerate(zip(pre.tolist(), post.tolist())):
+            if (a, b) in have or (a, b) in seen or a == b or self.inhib[a]:
+                continue
+            seen.add((a, b))
+            keep.append(i)
+        k = len(keep)
+        if not k:
+            return 0
+        keep = np.array(keep)
+        wn = np.broadcast_to(np.asarray(w, float), pre.shape)[keep]
+        self.pre, self.post = np.concatenate([self.pre, pre[keep].astype(np.int32)]), np.concatenate([self.post, post[keep].astype(np.int32)])
+        self.kind = np.concatenate([self.kind, np.full(k, kind, np.int8)])
+        self.w, self.w0 = np.concatenate([self.w, wn]), np.concatenate([self.w0, wn])
+        self.sign, self.plastic = np.concatenate([self.sign, np.ones(k)]), np.concatenate([self.plastic, np.ones(k, bool)])
+        self.reset_state()
+        return k
+
+    def prune(self, k: int, kinds: tuple[int, ...] = (0, 1, 2)) -> int:
+        """Poda: remove as ``k`` sinapses plásticas e excitatórias de menor peso (as que menos contribuem). A lateral da saída e as inibitórias nunca são podadas."""
+        cand = np.nonzero(self.plastic & np.isin(self.kind, kinds) & (self.sign > 0))[0]
+        if not len(cand) or k <= 0:
+            return 0
+        drop = cand[np.argsort(self.w[cand], kind="stable")[:k]]
+        keep = np.ones(self.synapses, bool)
+        keep[drop] = False
+        for name in ("pre", "post", "kind", "w", "w0", "sign", "plastic"):
+            setattr(self, name, getattr(self, name)[keep])
+        self.reset_state()
+        return int(len(drop))
+
     def drive(self, s: np.ndarray) -> np.ndarray:
         """Corrente sináptica média por passo que cada neurônio recebe da camada oculta, dado o vetor de taxas ``s``."""
         allm = (self.kind == 2)

@@ -34,7 +34,7 @@ MOOD_RULE = {"ERROR": "ALERTA", "SUCCESS": "COMEMORAR", "WORK": "OBSERVAR", "SIL
 class Nubi:
     KNN_GAIN = 2.8          # peso da lembrança de padrões de picos parecidos na decisão final
     KNN_OFFSET = 0.33       # semelhança mínima para a lembrança contar
-    def __init__(self, home: Path | None = None, n_neurons: int = 800, seed: int = 7, autosave: bool = True, bootstrap: bool = True):
+    def __init__(self, home: Path | None = None, n_neurons: int = 800, seed: int = 7, autosave: bool = True, bootstrap: bool = True, min_synapses: int = 7000):
         self.dir = Path(home) if home else default_home()
         self.dir.mkdir(parents=True, exist_ok=True)
         self.autosave = autosave
@@ -59,7 +59,7 @@ class Nubi:
             self._load_lm()
             self.ensure_intents()
         else:
-            self.net = SpikingNet(n_neurons, seed=seed)
+            self.net = SpikingNet(n_neurons, min_synapses=min_synapses, seed=seed)
             self.labels: list[dict] = []
             self.df: dict[str, int] = {}
             self.n_docs = 0

@@ -18,6 +18,8 @@ def main(argv=None) -> int:
     ap.add_argument("--teach", default="", metavar="ARQUIVO", help="ensina em lote: um arquivo com «frase => resposta», «frase -> intenção» ou «fato: …» por linha, e sai")
     ap.add_argument("--train", nargs="?", const="", default=None, metavar="PASTA", help="treino completo: estuda a pasta (padrão: este projeto), força o aprendizado, treina a linguagem e avalia")
     ap.add_argument("--rebuild", action="store_true", help="recria a rede do zero e reensina tudo que ela sabia (use depois de mudar a codificação do texto ou as frases de fábrica) e sai")
+    ap.add_argument("--synapses", type=int, default=7000, help="mínimo de sinapses ao criar a Nubi pela 1ª vez (a densidade sobe até chegar lá)")
+    ap.add_argument("--crescer", type=float, default=0.0, metavar="MINUTOS", help="deixa a Nubi aumentar/podar as próprias conexões por reforço durante MINUTOS (só aceita o que melhora) e sai")
     ap.add_argument("--sessao", type=float, default=0.0, metavar="MINUTOS", help="sessão de treino cronometrada: tenta variações e só aceita o que melhora (use com --bench, --cego, --corpus, --log) e sai")
     ap.add_argument("--bench", default="", metavar="ARQUIVO", help="frases inéditas «frase -> rótulo» usadas para ESCOLHER o que a sessão aceita")
     ap.add_argument("--cego", default="", metavar="ARQUIVO", help="frases inéditas só para MEDIR no começo e no fim da sessão (nunca entram nas decisões)")
@@ -34,7 +36,7 @@ def main(argv=None) -> int:
         n = Nubi.import_zip(a.import_)
         print(f"Cérebro importado: {n.summary()['neurons']} neurônios, {n.summary()['labels']} rótulos. Pasta: {n.dir}")
         return 0
-    n = Nubi(n_neurons=max(250, min(1000, a.neurons)))
+    n = Nubi(n_neurons=max(250, min(1000, a.neurons)), min_synapses=max(7000, a.synapses))
     if a.export:
         print("Cérebro salvo em", n.export_zip(a.export))
         return 0
@@ -43,6 +45,11 @@ def main(argv=None) -> int:
     if a.force:
         from .force import format_report
         print(format_report(n.force()))
+        return 0
+    if a.crescer > 0:
+        from .sessao import sessao
+        r = sessao(n, a.crescer, bench=a.bench or None, cego=a.cego or None, log=lambda m: print(m, flush=True), acts=["crescer"], min_round_seconds=20.0)
+        print(f"Conexões agora: {n.net.synapses}")
         return 0
     if a.sessao > 0:
         from .sessao import sessao

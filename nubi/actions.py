@@ -255,7 +255,8 @@ def converse(n, text: str, studio=None) -> dict:
         else:
             from . import apps as _ap
             from . import sentidos as _sn
-            fixed, changes = (raw, []) if (_ap.parse(raw) or _sn.parse(raw)) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
+            from . import crescimento as _cr
+            fixed, changes = (raw, []) if (_ap.parse(raw) or _sn.parse(raw) or _cr.parse(T.norm(raw))) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
             out = _converse(n, fixed, T.norm(fixed), studio)
             out = _after_typo(n, raw, fixed, changes, out)
             if IM.ASK.search(t):
@@ -266,6 +267,8 @@ def converse(n, text: str, studio=None) -> dict:
                 if ev:
                     out["implicit"] = ev
                 IM.remember(n, fixed, out)
+                from . import crescimento as _cg
+                _cg.depois_da_resposta(n, out)
         out["mood"] = n.mood(studio)["mood"]
         if getattr(n, "_sentidos", None) is not None:
             n._sentidos.falar_resposta(out["reply"])
@@ -301,6 +304,11 @@ def _converse(n, raw: str, t: str, studio) -> dict:
             inner = _converse(n, heard, T.norm(heard), studio)
             return _reply(n, rs["reply"] + "\n\n" + inner["reply"], label=inner.get("label", ""), kind=inner.get("kind", ""), confidence=inner.get("confidence", 0.0))
         return _reply(n, rs["reply"], label="sentidos", kind="intent", confidence=1.0)
+    # 1a'') crescimento de conexões (contar, limite, crescer agora, automático)
+    from . import crescimento as CR
+    rg = CR.handle(n, raw, studio)
+    if rg is not None:
+        return _reply(n, rg["reply"], label="crescimento", kind="intent", confidence=1.0)
     # 1b) avaliação de um resultado da última pesquisa de vídeos: «gostei do 2» / «não gostei do 3» (a Nubi aprende o seu gosto)
     mfb = re.search(r"\b(nao gostei|nao curti|descarte|ruim|odiei|gostei|curti|quero|use|usa|bom)\b\D{0,18}?(\d{1,2})\b", t)
     if mfb and studio is not None and _has_results(n) and len(T.tokens(raw, keep_stop=True)) <= 8:

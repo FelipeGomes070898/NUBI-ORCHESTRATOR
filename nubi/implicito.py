@@ -44,6 +44,9 @@ def _log(n, kind: str, **info) -> None:
     ev.append({"t": int(time.time()), "tipo": kind, **info})
     del ev[:-40]
     n.stats["implicit_" + kind] = n.stats.get("implicit_" + kind, 0) + 1
+    if kind in ("neg", "relabel"):
+        from . import crescimento as CR
+        CR.pressionar(n)                                                 # respostas que não serviram juntam pressão para crescer
 
 
 def _apply(n, th: dict, r: float) -> None:

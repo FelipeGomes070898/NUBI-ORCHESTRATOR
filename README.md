@@ -19,6 +19,7 @@ python -m nubi --write "rede neural"   # ela escreve frases sobre o tema com a l
 python -m nubi --home ~/Drive/nubi  # cérebro numa pasta sua (ex.: Drive sincronizado)
 python -m nubi --export cerebro.zip # / --import cerebro.zip: leva o cérebro para outro computador
 python -m nubi --sessao 60          # sessão de treino cronometrada (60 min) com checkpoints; só aceita o que melhora
+python -m nubi --crescer 10         # ela mesma cria/poda conexões por reforço (10 min); --synapses N cria um cérebro novo mais denso
 pytest                              # 90+ testes (~17 min: cada cérebro novo treina o humor por reforço)
 ```
 
@@ -66,6 +67,17 @@ Só corrige para palavras que ela já conhece: uma palavra nova precisa ser ensi
 **Aprendizado por reforço implícito** (`nubi/implicito.py`): ela aprende sem você pedir, lendo a sua reação. Reformulou o pedido logo depois? A resposta anterior enfraquece e a frase antiga é
 ensinada com o significado novo. Repetiu igualzinho? Não resolveu. Seguiu em frente depois de uma resposta segura? Reforço fraco e com teto (para não reforçar um erro que você só ignorou).
 Pergunte «o que você aprendeu sozinha?» para ver os últimos casos.
+
+**Crescimento de conexões por reforço** (`nubi/crescimento.py`): a Nubi aumenta (e poda) as próprias sinapses sozinha. Cada rodada é uma ação de um bandido de reforço com cinco braços — `nada` (controle),
+`ih` (entrada→oculta), `hh` (oculta→oculta), `ho` (oculta→saída) e `podar` — e a **recompensa é o ganho medido na nota de seleção** (a mesma da `--sessao`), com um pequeno custo por conexão criada.
+As sinapses novas nascem onde os neurônios disparam juntos nos exemplos (na saída: ligam os ocultos ativos ao rótulo certo). Se a nota não sobe, a estrutura volta ao que era; o que o bandido aprendeu fica.
+Como usar: `python -m nubi --crescer 10 --bench licoes/benchmark.txt` (10 min), ação `crescer` dentro de `--sessao`, ou no chat «cresça», «quantas conexões você tem?», «limite de conexões 200 mil», «pode crescer sozinha».
+Quando ela erra bastante (reformulações e repetições que o reforço implícito percebe) ela **oferece** crescer, no máximo uma vez a cada 50 mensagens; com «pode crescer sozinha» ela cresce por conta própria (~1 min).
+Limite padrão: 150 mil conexões; teto físico: todas as ligações possíveis (359 mil com 800 neurônios, 562 mil com 1000). `--synapses N` cria um cérebro novo já mais denso.
+**Resultado honesto (sessão real de 10 min no cérebro treinado, 34 rodadas):** 13 aceitas — 12 podas e 1 criação de conexões oculta→saída; as conexões foram de 69.412 para 67.876 (ela **podou mais do que criou**),
+a nota de ajuste foi de 65,85 para 66,10 e o conjunto cego ficou igual (64 %, age certo 11/12). O reforço aprendeu que criar `ih`/`hh` piora a nota (valores −1,9 e −1,4), que `ho` é neutro (−0,05) e que podar é levemente bom (+0,04).
+Ou seja: o mecanismo funciona e é seguro (nunca fica pior), mas hoje o gargalo é a generalização para frases novas, não o número de conexões; não espere salto de acerto só por crescer. Uma versão com retreino completo a cada rodada foi testada e piorou
+(o retreino sozinho já desfazia o polimento de 65 min), por isso ele vem desligado (`crescimento.TREINO["ligado"]`).
 
 **Controle de apps** (`nubi/apps.py`): «abra a calculadora», «clique em 7», «digite: …», «o que está na tela», «feche …», macros («aprenda macro soma: abrir calculadora; clicar 2; clicar +; clicar 3; clicar =; ver» → «rode macro soma»).
 Por padrão roda num **desktop simulado** (seguro, serve para treinar). O **modo real** (`ativar modo real`) controla o seu computador e precisa de `pip install pyautogui mss pytesseract pillow` + Tesseract e de uma tela;

@@ -79,7 +79,7 @@ def _fmt(m: dict) -> str:
     return f"nota {m['score'] * 100:.2f} (ensinado {f(m['cur'])}, paráfrases {f(m['para'])}, ajuste só-rede {f(m['dev_net'])}/completo {f(m['dev_full'])}, humor {f(m['mood'])})"
 
 
-def sessao(n, minutes: float = 60.0, bench=None, cego=None, corpus=None, log=print, seed: int = 0, min_round_seconds: float = 60.0) -> dict:
+def sessao(n, minutes: float = 60.0, bench=None, cego=None, corpus=None, log=print, seed: int = 0, min_round_seconds: float = 60.0, acts: list[str] | None = None) -> dict:
     """Roda a sessão de treino por ``minutes`` minutos. Devolve o relatório (antes/depois, rodadas aceitas e recusadas)."""
     from .actions import warmup_mood
     from .force import curriculum, force_learn, variants
@@ -116,7 +116,7 @@ def sessao(n, minutes: float = 60.0, bench=None, cego=None, corpus=None, log=pri
     blind0 = blind_report("antes")
     best_m, best_s = start_m, snapshot(n)
     lm_best = (n.lm.stats.get("val_ppl") if n.lm is not None else None)
-    acts = ["forçar", "linguagem"]          # «humor» e «reensinar» foram sempre rejeitados na sessão de 65 min (só gastavam tempo); o código deles segue abaixo para quem quiser reativar
+    acts = list(acts) if acts else ["forçar", "linguagem", "crescer"]          # «humor» e «reensinar» foram sempre rejeitados na sessão de 65 min (só gastavam tempo); o código deles segue abaixo para quem quiser reativar
     rounds, accepted = [], 0
     k = 0
     while deadline - time.time() >= min_round_seconds:
@@ -130,6 +130,17 @@ def sessao(n, minutes: float = 60.0, bench=None, cego=None, corpus=None, log=pri
                 aug, mu, ep = int(rng.choice([2, 3, 4])), float(rng.choice([0.4, 0.6, 0.8])), int(rng.choice([80, 120, 160]))
                 desc = f"forçar aug={aug} mu={mu} épocas={ep} semente={s}"
                 force_learn(n, seed=s, aug=aug, mu=mu, epochs=ep, time_budget=min(240.0, remaining))
+            elif act == "crescer":
+                from . import crescimento as CR
+                res = CR.rodada(n, dev, held, ex, best_m, rng, seed=s, log=lambda m: log(f"{stamp()} rodada {k:02d} {m}"))
+                if res["accepted"]:
+                    best_m, best_s = res["m"], snapshot(n)
+                    n._autosave() if n.autosave else n.save()
+                    accepted += 1
+                rounds.append({"round": k, "action": act, "desc": f"crescer {res['arm']} {res['mudou']:+d}", "accepted": res["accepted"], "score": round(res["m"]["score"], 4)})
+                if not res["accepted"]:
+                    best_s = snapshot(n)                                    # a rodada recusada já desfez a estrutura mas guardou o que o bandido aprendeu
+                continue
             elif act == "humor":
                 tr, neg = int(rng.choice([200, 400, 600])), float(rng.choice([0.7, 1.0]))
                 desc = f"humor tentativas={tr} punição={neg} semente={s}"

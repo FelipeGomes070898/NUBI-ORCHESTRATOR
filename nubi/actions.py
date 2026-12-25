@@ -128,6 +128,30 @@ INTENT_ALIASES = {"status": "status", "estado": "status", "projetos": "projetos"
                   "ajuda": "ajuda", "saudacao": "saudacao", "ideias de miniatura": "ideias_thumb", "miniatura": "ideias_thumb"}
 
 
+QUESTION = re.compile(r"^\s*(?:e\s+)?(como|qual|quais|quem|quando|quanto|quantos|quantas|onde|o que|por que|porque|para que|pra que|da para|vale a pena|existe|posso|devo)\b")
+TAUGHT_MIN = 0.27          # semelhança mínima com uma pergunta ensinada para eu responder com ela (escolhida no conjunto de ajuste de benchmark_vendas.txt)
+NEAR_MIN = 0.12            # entre este valor e TAUGHT_MIN não respondo: mostro as 3 perguntas mais parecidas
+TAUGHT_SURE = 0.60         # acima disto a pergunta ensinada vale mais que o palpite da rede
+
+
+def takes_taught(th: dict, low: bool, sim: float) -> bool:
+    """A resposta ensinada ganha da rede? Se a rede tem certeza de uma intenção/resposta, só quando a pergunta é quase igual à ensinada."""
+    sure = not low and th["kind"] in ("intent", "custom")
+    return sim >= (TAUGHT_SURE if sure else TAUGHT_MIN)
+
+
+def _taught_reply(n, raw: str, card: dict, sim: float, th: dict | None = None) -> dict:
+    label = "topic:" + card["topic"]
+    i = n.label_index(label)
+    if th is not None and i is not None:
+        n.last = dict(th, label=label, kind="topic", best=i)                # «certo»/«errado» depois disto vale para o assunto
+    text = card["text"]
+    if sim < 0.45:                                                          # não tenho certeza: digo qual pergunta entendi e mostro as vizinhas
+        near = [c["title"] for _s, c in n._qidx.match(raw)[1:3]]
+        text = f"Entendi como «{card['title']}»:\n{text}" + (f"\n\nSe não era isso, pergunte: {' · '.join('«' + x + '»' for x in near)}." if near else "")
+    return _reply(n, text, label=label, kind="topic", confidence=round(sim, 3), cards=[card])
+
+
 def min_confidence(kind: str) -> float:
     """Confiança mínima para a Nubi AGIR sobre o que entendeu (intenção exige mais: agir por palpite errado é pior que perguntar)."""
     return 0.35 if kind == "intent" else 0.25
@@ -256,7 +280,8 @@ def converse(n, text: str, studio=None) -> dict:
             from . import apps as _ap
             from . import sentidos as _sn
             from . import crescimento as _cr
-            fixed, changes = (raw, []) if (_ap.parse(raw) or _sn.parse(raw) or _cr.parse(T.norm(raw))) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
+            from . import vendas as _vd
+            fixed, changes = (raw, []) if (_ap.parse(raw) or _sn.parse(raw) or _cr.parse(T.norm(raw)) or _vd.parse(raw)) else _autocorrect(n, raw)     # comandos de app já vêm certos: não mexe neles
             out = _converse(n, fixed, T.norm(fixed), studio)
             out = _after_typo(n, raw, fixed, changes, out)
             if IM.ASK.search(t):
@@ -309,6 +334,11 @@ def _converse(n, raw: str, t: str, studio) -> dict:
     rg = CR.handle(n, raw, studio)
     if rg is not None:
         return _reply(n, rg["reply"], label="crescimento", kind="intent", confidence=1.0)
+    # 1a''') vendas: rascunho de anúncio, resultado (reforço do gatilho), placar e conta de lucro
+    from . import vendas as VD
+    rv = VD.handle(n, raw)
+    if rv is not None:
+        return _reply(n, rv["reply"], label="vendas", kind="intent", confidence=1.0)
     # 1b) avaliação de um resultado da última pesquisa de vídeos: «gostei do 2» / «não gostei do 3» (a Nubi aprende o seu gosto)
     mfb = re.search(r"\b(nao gostei|nao curti|descarte|ruim|odiei|gostei|curti|quero|use|usa|bom)\b\D{0,18}?(\d{1,2})\b", t)
     if mfb and studio is not None and _has_results(n) and len(T.tokens(raw, keep_stop=True)) <= 8:
@@ -338,10 +368,14 @@ def _converse(n, raw: str, t: str, studio) -> dict:
     if m:
         return _reply(n, _speak_reply(n, m.group(1).strip(), keep_prompt=True), label="falar", kind="intent", confidence=1.0)
     m = SPEAK.match(raw)
+    if m:
+        ca, sim = S.match_question(n, m.group(1))                          # «fale sobre prova social»: se me ensinaram isso, respondo o que aprendi em vez de improvisar
+        if ca is not None and sim >= 0.6:
+            return _taught_reply(n, m.group(1), ca, sim)
     if m and (re.match(r"^\s*(?:nubi[,:]?\s*)?(escreva|escreve|redija|diga|conte)\b", t) or n.lm is not None):
         return _reply(n, _speak_reply(n, m.group(1).strip()), label="falar", kind="intent", confidence=1.0)
     # 3) avaliação do que a Nubi acabou de fazer (reforço)
-    short = len(T.tokens(raw, keep_stop=True)) <= 8
+    short = len(T.tokens(raw, keep_stop=True)) <= 8 and not QUESTION.match(t)     # «qual um bom preço?» é pergunta, não elogio
     if n.last and short and BAD.search(t if "👎" not in raw else raw + t):
         n.feedback(False)
         return _reply(n, "Entendi, errei. A rede enfraqueceu esse caminho. Se quiser, me ensine o certo: «aprenda: sua frase => resposta».", learned="reforço negativo")
@@ -369,6 +403,9 @@ def _converse(n, raw: str, t: str, studio) -> dict:
     if not low and th["kind"] == "intent" and th["label"] in ("ideias_thumb", "projetos", "criar_video", "estudar", "forcar_aprendizado", "treinar_linguagem", "falar") and EXPLAIN.match(t):
         low = True                                                      # «como funciona…?» é pergunta sobre o assunto, não um pedido de execução
         th = dict(th, kind="topic")
+    ca, sim = S.match_question(n, raw, [th["label"][6:]] if not low and th["label"].startswith("topic:") else None)      # pergunta parecida com uma que me ensinaram
+    if ca is not None and takes_taught(th, low, sim):
+        return _taught_reply(n, raw, ca, sim, th)
     if not low and th["kind"] == "intent":
         arg = _arg_of(th["label"], raw)
         arg = re.sub(r"^(o|a|os|as|um|uma)\s+", "", arg, flags=re.I).strip()
@@ -390,13 +427,18 @@ def _converse(n, raw: str, t: str, studio) -> dict:
         if via:
             return via
     if cards and (cards[0]["score"] >= 2.0 or not low):
-        names = ", ".join(S.TOPICS[x][0] for x in topics if x in S.TOPICS)
+        taught = n.prefs.get("assuntos", {})
+        names = ", ".join(S.TOPICS[x][0] if x in S.TOPICS else taught[x] for x in topics if x in S.TOPICS or x in taught)
         head = (f"Isto é sobre **{names}**. " if names and not low else "Encontrei isto que parece responder: ")
         body = "\n".join(f"• **{c['title']}** — {c['text']}  ⟨{c['ref']}⟩" for c in cards)
         return _reply(n, head + "\n" + body, label=th["label"], kind="topic", confidence=th["confidence"], scores=th["scores"], cards=cards)
     via = _via_provider(n, raw, th, cards, studio)                  # a rede não sabe: consulta o provedor (se você configurou e autorizou)
     if via:
         return via
+    if ca is not None and sim >= NEAR_MIN:                          # parece com algo que me ensinaram, mas não o bastante para responder: ofereço as perguntas vizinhas
+        near = [c["title"] for _s, c in n._qidx.match(raw)[:3]]
+        return _reply(n, "Não tenho certeza do que você quis perguntar. Seria uma destas?\n" + "\n".join(f"• «{x}»" for x in near) + "\nSe não for, me ensine: «aprenda: sua pergunta => a resposta».",
+                      label=th["label"], kind="unknown", confidence=th["confidence"], scores=th["scores"], learned=f"palavras novas: {th['new_words']}")
     guess = th["label"].replace("topic:", "") if th["label"] else ""
     return _reply(n, "Ainda não sei responder isso com segurança" + (f" (meu melhor palpite é «{guess}»)" if guess else "") +
                   ". Me ensine: «aprenda: sua pergunta => a resposta» — ou peça para eu estudar o código (“estude o código”).",
@@ -498,7 +540,7 @@ def run_action(n, intent: str, arg: str, studio, confirmed: bool = False) -> dic
                          "Tenho também uma linguagem neural pequena (treinada no que estudei) que escreve frases; não substituo um LLM."}
     if intent == "ajuda":
         return {"reply": "Posso: • explicar o sistema (pergunte «como funciona a miniatura?») • dizer o estado («status») • listar projetos • criar vídeo («crie um vídeo sobre …», eu peço confirmação) • pesquisar vídeos virais no YouTube («ache um vídeo viral recente com mais de 1 milhão de views»; diga «gostei do 2» para eu aprender o seu gosto) "
-                         "• dar ideias de miniatura • estudar o código-fonte («estude o código») • treinar até acertar («force o aprendizado») • medir o que aprendi («avalie-se») • escrever com minha linguagem neural («treine a linguagem», «fale sobre …», «continue: …»). Para me ensinar: «aprenda: frase => resposta» ou «aprenda que …». "
+                         "• dar ideias de miniatura • estudar o código-fonte («estude o código») • treinar até acertar («force o aprendizado») • medir o que aprendi («avalie-se») • escrever com minha linguagem neural («treine a linguagem», «fale sobre …», «continue: …»). • ajudar a vender («crie um anúncio de …», «calcule o lucro: custo 20, preço 60», «como vender na internet») Para me ensinar: «aprenda: frase => resposta» ou «aprenda que …». "
                          "Para me corrigir: diga «errado» ou «certo» logo depois de uma resposta."}
     if intent == "status":
         run = [r for r in rows if r.get("running")]

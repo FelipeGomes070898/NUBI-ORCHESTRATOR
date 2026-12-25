@@ -31,6 +31,8 @@ TREINO = {"aug": 2, "epochs": 80, "time_budget": 60.0, "mu": 0.6, "ligado": Fals
 # de polimento) e escondia o efeito das sinapses; sem ele a rodada é rápida (~15 s) e o ganho medido é só da estrutura. O polimento fica por conta das rodadas «forçar».
 ASK_COUNT = re.compile(r"\b(quantas (?:conexoes|sinapses) (?:voce )?(?:tem|possui)|quantas sinapses|numero de (?:conexoes|sinapses)|como estao suas conexoes)\b")
 ASK_GROW = re.compile(r"^\s*(?:nubi[,:]?\s*)?(?:cresca|cresce|crescer|aumente suas (?:conexoes|sinapses)|aumenta suas (?:conexoes|sinapses)|cria(?:r)? mais (?:conexoes|sinapses)|aumentar conexoes)\b")
+ASK_ADD = re.compile(r"^\s*(?:nubi[,:]?\s*)?(?:aumente|aumenta|crie|cria|some|adicione|coloque)\b.{0,20}?\b(?:mais )?(\d[\d.]*)\s*(mil|k)?\s*(?:de )?(?:conexoes|sinapses)\b"
+                     r"|^\s*(?:nubi[,:]?\s*)?(?:aumente|aumenta|cresca)\b.{0,12}\b(?:conexoes|sinapses)\b.{0,12}?\b(?:em|mais)\s+(\d[\d.]*)\s*(mil|k)?\b")
 LIMIT = re.compile(r"\blimite de (?:conexoes|sinapses)\s*(?:para|de|=|:)?\s*(\d[\d.]*)\s*(mil|k)?\b")
 AUTO_ON = re.compile(r"\b(pode crescer sozinha|cresca sozinha|crescimento automatico|pode aumentar suas conexoes sozinha)\b")
 AUTO_OFF = re.compile(r"\b(nao cresca sozinha|pare de crescer sozinha|desligue o crescimento automatico|so cresca quando eu mandar)\b")
@@ -110,6 +112,18 @@ def candidatas(n, arm: str, k: int, items: list[tuple[str, str, str]], rng: np.r
     idx = np.argpartition(score.ravel(), -k)[-k:]
     ra, rb = np.unravel_index(idx, shape)
     return ra + off_a, rb + off_b
+
+
+def somar(n, quantas: int, items, rng: np.random.Generator | None = None, arm: str = "ho") -> int:
+    """Cria ``quantas`` sinapses de uma vez onde os neurônios disparam juntos nos exemplos (sem o teste de ganho: quem chama treina e mede). Devolve quantas criou."""
+    rng = rng or np.random.default_rng(0)
+    feitas = 0
+    while feitas < quantas and n.net.synapses < teto(n.net):
+        k = aplicar(n, arm, quantas - feitas, items, rng)
+        if k <= 0:
+            break
+        feitas += k
+    return feitas
 
 
 def _medir(n, dev, held, ex):
@@ -192,6 +206,8 @@ def parse(t: str) -> str | None:
         return "auto_on"
     if LIMIT.search(t):
         return "limite"
+    if ASK_ADD.search(t):
+        return "somar"
     if ASK_GROW.match(t):
         return "crescer"
     return None
@@ -211,6 +227,15 @@ def handle(n, raw: str, studio=None) -> dict | None:
     if cmd == "auto_off":
         c["auto"] = False
         return {"reply": "Ok, só cresço quando você mandar («cresça»)."}
+    if cmd == "somar":
+        from .force import curriculum
+        m = ASK_ADD.search(t)
+        v = int((m.group(1) or m.group(3)).replace(".", "")) * (1000 if m.group(2) or m.group(4) else 1)
+        antes = n.net.synapses
+        livre = max(0, min(c["limite"], teto(n.net)) - antes)
+        k = somar(n, min(v, livre), curriculum(n))
+        falta = f" Pedi só até o limite de {c['limite']:,}; «limite de conexões 300 mil» aumenta (máximo desta rede: {teto(n.net):,})." if v > livre else ""
+        return {"reply": (f"Criei {k:,} sinapses: {antes:,} → {n.net.synapses:,}.{falta} Sozinhas elas não me deixam mais esperta: agora peça «force o aprendizado» para treiná-las.").replace(",", "."), "grew": True}
     if cmd == "limite":
         m = LIMIT.search(t)
         v = int(m.group(1).replace(".", "")) * (1000 if m.group(2) else 1)

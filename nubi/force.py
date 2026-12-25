@@ -50,7 +50,10 @@ def curriculum(n, per_topic: int = 40) -> list[tuple[str, str, str]]:
     cnt: dict[str, int] = {}
     for c in n.cards:
         if c["kind"] == "fato":
-            add(c["text"], "topic:memoria", "topic")
+            if c.get("perguntas"):
+                add(c["perguntas"][0], "topic:" + c["topic"], "topic")          # uma forma por pergunta: as outras servem à busca e só atrapalhavam as intenções
+            else:
+                add(c["text"], "topic:" + c["topic"], "topic")
         elif cnt.get(c["topic"], 0) < per_topic:
             cnt[c["topic"]] = cnt.get(c["topic"], 0) + 1
             add(c["title"] + " " + c["text"], "topic:" + c["topic"], "topic")

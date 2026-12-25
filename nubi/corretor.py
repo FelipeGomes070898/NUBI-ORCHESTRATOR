@@ -22,7 +22,7 @@ ABREV = {"vc": "você", "vcs": "vocês", "kem": "quem", "pq": "porque", "tbm": "
          "qdo": "quando", "qnd": "quando", "dnv": "de novo", "cmg": "comigo", "ctz": "certeza", "sdds": "saudades", "ngm": "ninguém", "fds": "fim de semana"}
 
 # Palavras comuns do português que a Nubi pode nunca ter lido: servem para NÃO corrigir o que está certo e para corrigir o que está quase certo.
-COMUNS = """hoje amanhã ontem agora depois antes sempre nunca ainda já tarde noite manhã dia dias hora horas minuto semana mês ano anos cedo logo
+COMUNS = """consigo consegue conseguem conseguir fraco fraca fracos fracas forte fortes carrinho encheu encheram embora sumiu brinde peça peças mercadoria revender oferta ofertas dinheiro ganho ganhar perder perdendo perco comprador compradora vendedor vendedora cliente clientes loja lojas lojinha marca marcas estoque entrega entregas frete taxa taxas imposto lucro margem caro cara caros caras barato barata baratos baratas gastar gasto gastos pago paga pagar pagamento boleto cartão parcela parcelas desconto descontos promoção cupom garantia troca devolver devolução defeito embalagem público anúncio anúncios propaganda campanha tráfego visita visitas clique cliques venda vendas compra compras comprar confiança confiar confia medo dúvida dúvidas desejo motivo motivos razão emoção mente gatilho gatilhos escassez urgência curiosidade autoridade reciprocidade depoimento depoimentos avaliação comentário comentários seguidor seguidores perfil postagem foto fotos fotografar tênis roupa roupas camisa camiseta sapato sapatos bolsa relógio caneca perfume bijuteria brinquedo brinquedos comida bolo doces artesanato sobrou sobra barateza passo passos percorre foram fomos eram frança brasil portugal espanha itália alemanha inglaterra japão china argentina escolho escolher escolha comparar compensa vale antiético ético honesto honesta mentir mentira enganar golpe golpes falso falsa seguro segura senha senhas hoje amanhã ontem agora depois antes sempre nunca ainda já tarde noite manhã dia dias hora horas minuto semana mês ano anos cedo logo
 bom boa bem mal muito pouco mais menos tudo nada algo alguém ninguém todo toda todos todas outro outra outros qualquer cada mesmo mesma
 fazer faz faço fiz fazendo feito dizer diz disse falar fala falei ver vejo vi olhar olha ir vai vou fui vem vir venho ter tem tenho tinha ser sou foi era
 estar está estou estava ficar fica fiquei saber sei sabe soube querer quero quer queria poder posso pode podia dar dá dei pegar pega abrir abre fechar fecha
@@ -89,6 +89,8 @@ class Lexico:
                     tok = T.tokens(w, keep_stop=True)
                     if tok:
                         surf.setdefault(tok[0], Counter())[w.lower()] += 1
+            for t, c in surf.items():                                         # palavra que está num texto que ela leu existe: não é erro de digitação
+                self.freq[t] = max(self.freq[t], sum(c.values()))
             self.surface = {t: c.most_common(1)[0][0] for t, c in surf.items()}
         for w in COMUNS:
             tok = T.tokens(w, keep_stop=True)

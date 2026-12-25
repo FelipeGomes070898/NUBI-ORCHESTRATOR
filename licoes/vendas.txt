@@ -1,0 +1,104 @@
+# Lições de internet, vendas e gatilhos de compra. Ensine com:  python -m nubi --teach licoes/vendas.txt   e depois  python -m nubi --force
+#   assunto: id | nome          daqui para baixo tudo pertence a este assunto (gasta UM rótulo da rede, não um por pergunta)
+#   pergunta | outra forma | outra forma => resposta     vira um texto que ela acha pelas perguntas (não gasta rótulo)
+#   fato: texto                 um fato deste assunto
+# Quer ensinar mais? Acrescente linhas com o SEU produto, as dúvidas dos SEUS clientes e as respostas que funcionaram.
+#   sinonimos: principal, outra, outra     palavras que valem o mesmo na hora de achar a resposta
+
+sinonimos: anúncio, anunciar, propaganda, publicidade, divulgar, divulgação, promover, comercial
+sinonimos: whatsapp, zap, whats, zapzap, wpp
+sinonimos: loja, lojinha, comércio, negócio, empreendimento
+sinonimos: cliente, comprador, consumidor, freguês, pessoa, gente, público
+sinonimos: comprar, compra, adquirir, levar
+sinonimos: vender, venda, revender, vendendo, comercializar
+sinonimos: produto, mercadoria, item, peça, artigo
+sinonimos: grátis, graça, gratuito, brinde, amostra
+sinonimos: caro, salgado, alto, puxado
+sinonimos: preço, valor, cobrar, custar, custa
+sinonimos: devolver, devolução, troca, trocar, reembolso, arrependimento
+sinonimos: começar, começo, iniciar, primeiro, início
+sinonimos: página, site
+sinonimos: online, virtual, internet
+sinonimos: google, buscador
+sinonimos: instagram, insta
+sinonimos: golpe, fraude, falso, falsa, golpista, enganado
+sinonimos: confiança, confiar, confia, credibilidade, seguro, segura
+sinonimos: depoimento, avaliação, comentário, opinião, feedback
+sinonimos: psicologia, mente, cabeça
+sinonimos: ganhar, lucrar, lucro, faturar
+sinonimos: anotar, escrever, redigir, escrevo, texto
+sinonimos: foto, fotografar, fotografia, imagem
+sinonimos: escassez, últimas, acabando, urgência, esgotando
+sinonimos: errado, errando, erro, falha
+sinonimos: antiético, manipulação, enganar, desonesto
+sinonimos: visita, visualização, acesso, tráfego
+sinonimos: desistir, desistiu, abandonado, abandonou
+
+assunto: vendas | Internet, vendas e gatilhos de compra
+
+# --- Como a internet funciona
+como funciona a internet | o que é a internet | me explica a internet => A internet é uma rede mundial de computadores ligados entre si. Seu aparelho pede uma página a um servidor (outro computador, sempre ligado), a informação viaja em pequenos pacotes por cabos e antenas, e o navegador monta a página na sua tela.
+o que é um site | o que é uma página da web | do que é feito um site => Um site é um conjunto de páginas guardadas num servidor. O HTML dá a estrutura, o CSS dá a aparência e o JavaScript dá a interação. Para existir ele precisa de um endereço (domínio) e de um lugar para ficar (hospedagem).
+o que é um domínio | o que é o endereço de um site | como registro um domínio => Domínio é o endereço do site, como minhaloja.com.br. Você registra pagando por ano (os .com.br são no Registro.br). O sistema DNS traduz esse nome para o número IP do servidor.
+o que é hospedagem | onde um site fica guardado | preciso pagar hospedagem => Hospedagem é o aluguel do servidor onde o site fica. Se você vende em marketplace, rede social ou plataforma de loja pronta, a hospedagem já está incluída.
+o que é ip e dns | o que é um endereço ip | para que serve o dns => IP é o número que identifica um aparelho na rede. DNS é a «lista telefônica» da internet: transforma o nome do site no IP do servidor.
+o que é https | o que é o cadeado do navegador | site seguro => HTTPS é a conexão criptografada entre você e o site (o cadeado). Ele protege os dados no caminho, mas não garante que o vendedor é honesto: golpista também pode ter cadeado.
+como o google funciona | como aparecer no google | como funciona um buscador => O Google visita as páginas com robôs, guarda num índice e, a cada busca, ordena pelo que parece mais útil e confiável. Para aparecer: responda de verdade o que a pessoa procura, use as palavras dela no título, tenha página rápida e links de outros sites.
+o que é seo | como melhorar minha posição na busca | otimização para buscadores => SEO é melhorar o site para aparecer na busca sem pagar anúncio. Demora meses, mas traz visitas de graça. O básico: uma página por assunto, título claro, texto que resolve a dúvida, imagens leves e boa versão no celular.
+como funciona o algoritmo das redes sociais | por que meu post não aparece para ninguém | como o instagram escolhe o que mostrar => O algoritmo mostra o que ele prevê que vai prender cada pessoa. Ele testa o post com pouca gente e, se elas assistem até o fim, comentam, salvam ou compartilham, mostra para mais. Por isso os primeiros segundos importam tanto.
+o que são cookies | por que um anúncio me persegue | como os anúncios sabem do que eu gosto => Cookies são pequenos arquivos que o site guarda no navegador para lembrar de você. Junto com pixels e a sua atividade nos aplicativos, eles permitem mostrar anúncio do produto que você olhou. Isso se chama remarketing.
+o que é um marketplace | mercado livre ou shopee como funciona | o que é um shopping virtual => Marketplace é um shopping virtual (Mercado Livre, Shopee, Amazon). Ele já tem público e confiança, e em troca cobra comissão por venda e coloca você ao lado dos concorrentes.
+como as empresas da internet ganham dinheiro | de onde vem o dinheiro da internet | como um aplicativo grátis lucra => Os jeitos principais são: vender anúncio (o produto é a sua atenção), cobrar comissão (marketplaces), assinatura, venda direta e venda de serviços para empresas.
+como evitar golpe na internet | como saber se um site é golpe | cuidados com segurança online => Desconfie de preço bom demais e de pressa. Confira o endereço do site, o CNPJ e as reclamações, nunca passe senha ou código por mensagem, use senhas diferentes e verificação em duas etapas. Vendendo, confira o pagamento no seu banco, nunca pelo print do comprovante.
+fato: tráfego é o nome que se dá às visitas de um site ou perfil; pode ser orgânico (de graça) ou pago (anúncio)
+fato: a maior parte das pessoas acessa a internet pelo celular, então confira sempre como a sua página fica na tela pequena
+
+# --- Vendas na internet
+como vender na internet | como começar a vender online | quero vender pela internet por onde começo => Siga esta ordem: 1) escolha um público e um problema que ele quer resolver; 2) escolha um produto e faça a conta do lucro; 3) comece em UM canal (marketplace, Instagram ou WhatsApp); 4) faça uma oferta clara com fotos reais, preço, prazo e garantia; 5) traga visitas; 6) responda rápido; 7) meça e melhore uma coisa por vez.
+o que vender na internet | como escolher um produto | qual produto vende mais => Não existe produto mágico. Procure algo que resolve um problema claro, que as pessoas já procuram, que sobra lucro depois de taxas e frete, e que é fácil de enviar. Teste com poucas unidades antes de comprar estoque.
+como descobrir quem é meu cliente | o que é público alvo | o que é persona => Público-alvo é o grupo que tem o problema e pode pagar pela solução. Converse com 5 a 10 pessoas dele e anote: o que incomoda, o que já tentaram, o que têm medo de dar errado e as palavras que usam. Use essas palavras no anúncio.
+o que é funil de vendas | quais as etapas até a compra | jornada do cliente => Funil é o caminho do cliente: descobrir (nunca ouviu falar), considerar (está comparando), decidir (falta um empurrão) e voltar (compra de novo). Em cada etapa muda a mensagem: primeiro ensine, depois prove, depois faça a oferta.
+como fazer uma boa oferta | o que é uma oferta irresistível | como montar uma oferta => Boa oferta deixa claro: o resultado que a pessoa ganha, o que vem junto, quanto custa, em quanto tempo chega e o que acontece se não gostar. Aumente o valor percebido e diminua o risco e o esforço antes de baixar o preço.
+como escrever um anúncio que vende | o que é copywriting | como escrever textos de venda => Copywriting é escrever para levar a uma ação. Um roteiro simples é o AIDA: Atenção (o problema ou o resultado), Interesse (como funciona), Desejo (benefício com prova) e Ação (um único pedido claro). Diga «crie um anúncio de …» que eu faço um rascunho.
+qual a diferença entre característica e benefício | o que é benefício do produto | como falar dos benefícios => Característica é o que o produto tem; benefício é o que muda na vida da pessoa. «Bateria de 5000 mAh» é característica; «passa o dia inteiro longe da tomada» é benefício. Use «o que significa que…» para passar de uma para a outra.
+como definir o preço | quanto cobrar pelo produto | como calcular o preço de venda => Some custo do produto, embalagem, frete que você paga, taxa da plataforma, imposto e anúncio por venda; o que sobra do preço é o lucro. Depois compare com os concorrentes e com o valor que o cliente percebe. Diga «calcule o lucro: custo 20, preço 60, taxa 15%, frete 5» que eu faço a conta.
+o que é tráfego pago | como funcionam os anúncios pagos | vale a pena anunciar no facebook e google => Tráfego pago é comprar visitas com anúncio (Meta, Google, TikTok). No Google você aparece para quem já procura; nas redes você interrompe quem ainda não procurava. Comece com pouco dinheiro, teste 3 anúncios diferentes e só aumente o que dá lucro.
+o que é tráfego orgânico | como conseguir clientes sem gastar com anúncio | como atrair visitas de graça => Tráfego orgânico são as visitas que você não paga: conteúdo útil, busca do Google, indicação, grupos e parcerias. É mais lento, mas constrói confiança. Mostre o produto em uso, responda dúvidas em vídeo curto e peça indicação a quem já comprou.
+o que é taxa de conversão | como saber se minha página vende bem | quantas visitas viram venda => Taxa de conversão = vendas ÷ visitas × 100. Com 200 visitas e 4 vendas são 2 %. Se entra muita visita e ninguém compra, o problema está na oferta, na página ou no público errado; se quase não entra visita, o problema é tráfego.
+o que é cac roas e ltv | como saber se o anúncio dá lucro | quais números acompanhar nas vendas => CAC é quanto você gasta para conquistar um cliente. ROAS é a receita dividida pelo gasto em anúncio. LTV é quanto um cliente deixa ao longo do tempo. O anúncio dá lucro quando o CAC é menor que o lucro por venda, não quando o ROAS só parece alto.
+como fazer uma página de vendas | o que colocar na página do produto | o que é landing page => Landing page é a página feita para uma única ação. Ordem que funciona: título com o resultado, foto ou vídeo do produto em uso, benefícios, provas reais, preço e o que está incluso, garantia, dúvidas frequentes e o botão de compra repetido.
+como tirar fotos do produto | como fazer foto que vende | dicas de foto de produto => Use luz de janela, fundo simples e celular limpo. Mostre o produto de vários ângulos, em uso, ao lado de algo que dê noção de tamanho e o detalhe do acabamento. Foto real, sem esconder defeito, diminui devolução.
+como vender pelo whatsapp | como atender cliente no whatsapp | mensagem de venda no whatsapp => Responda rápido, chame pelo nome e pergunte antes de oferecer: «para que você precisa?». Recomende uma opção só, mande foto real, preço com frete e o link de pagamento. Só mande promoção para quem aceitou receber.
+como vender no instagram | como usar o instagram para vender | dicas para loja no instagram => Deixe a bio dizendo o que vende, para quem e como comprar. Alterne conteúdo que ensina, bastidor, prova de cliente e oferta. Mostre o produto em uso nos primeiros segundos do vídeo e termine com um pedido claro.
+o cliente disse que está caro | como responder achei caro | como lidar com objeção de preço => Não brigue nem baixe o preço na hora. Pergunte «caro comparado com o quê?», mostre o que está incluso e quanto a pessoa perde ficando com o problema, e ofereça uma opção menor ou parcelada. Se mesmo assim não couber no bolso, tudo bem: não force.
+o cliente disse vou pensar | como responder vou pensar | cliente sumiu e não respondeu => «Vou pensar» quase sempre esconde uma dúvida. Pergunte com leveza: «claro! ficou alguma dúvida sobre preço, prazo ou se serve para você?». Depois faça um ou dois contatos com algo útil e pare. Insistir demais queima a venda.
+como recuperar carrinho abandonado | cliente colocou no carrinho e não comprou | por que desistem no carrinho => Os motivos comuns são frete ou taxa que aparece só no fim, cadastro longo, falta de confiança e poucas formas de pagamento. Mostre o custo total cedo, ofereça Pix e cartão, e mande um lembrete educado perguntando se deu algum problema.
+como fazer o cliente comprar de novo | como fidelizar cliente | pós venda => Entregue o que prometeu, avise o andamento do envio, pergunte se chegou bem e ajude a usar. Depois ofereça algo que combina com a primeira compra. Vender de novo para quem gostou costuma custar menos que achar alguém novo.
+como ganhar a confiança do cliente | meu cliente tem medo de comprar | loja nova sem avaliação como vender => Mostre quem você é, com nome, contato e CNPJ se tiver, fotos reais, política de troca escrita e resposta rápida. Sem avaliações ainda? Venda para os primeiros clientes com atenção extra e peça um depoimento verdadeiro. Nunca invente avaliação.
+como testar anúncios | o que é teste a b | como saber qual anúncio é melhor => Teste A/B é mostrar duas versões que mudam em UMA coisa só (título, foto ou preço) e comparar as vendas. Espere juntar bastante visita antes de decidir: com poucas vendas a diferença pode ser sorte.
+o que é dropshipping | o que é ser afiliado | dá para vender sem estoque => No dropshipping o fornecedor envia direto ao cliente; como afiliado você divulga o produto de outro e ganha comissão. Não precisa de estoque, mas o lucro é menor e, no dropshipping, você continua responsável perante o cliente se atrasar ou vier errado.
+quais as leis para vender na internet | direito de arrependimento | cliente pode devolver em quantos dias => No Brasil quem compra pela internet pode desistir em até 7 dias do recebimento, com o dinheiro de volta (artigo 49 do Código de Defesa do Consumidor). O site precisa mostrar quem vende, contato e o preço total; propaganda enganosa é proibida e os dados dos clientes seguem a LGPD. Confirme o seu caso com um contador ou advogado.
+quais erros quem começa a vender comete | por que não estou vendendo | não consigo vender nada => Os erros mais comuns: falar do produto e não do problema, querer vender para todo mundo, esquecer taxas no preço, foto ruim, demorar para responder e desistir cedo. Descubra onde trava: sem visita é divulgação; visita sem conversa é oferta; conversa sem compra é confiança ou preço.
+fato: vender é ajudar a pessoa certa a decidir; se o produto não serve para ela, dizer isso gera mais confiança do que empurrar a venda
+fato: faturamento não é lucro; lucro é o que sobra depois de produto, taxa, frete, imposto e anúncio
+
+# --- Gatilhos e por que as pessoas compram
+o que faz uma pessoa comprar | por que as pessoas compram | como funciona a mente de quem compra => A pessoa compra quando quatro coisas se juntam: ela tem um desejo ou problema, acredita que o produto resolve, confia em quem vende e sente que vale o preço agora. A emoção puxa a decisão e a razão serve para justificar. Se uma das quatro falta, nenhum gatilho resolve.
+o que são gatilhos mentais | quais são os gatilhos mentais | lista de gatilhos de venda => Gatilhos são atalhos que o cérebro usa para decidir. Os principais: reciprocidade, prova social, autoridade, afinidade, compromisso, escassez, unidade, aversão à perda, ancoragem, curiosidade e garantia. Eles aceleram a decisão de quem já tem interesse; não fazem ninguém querer um produto ruim.
+o que é prova social | como usar depoimento de clientes | por que avaliações vendem => Prova social: na dúvida, a gente olha o que os outros fizeram. Use avaliações, fotos de clientes e número de vendas, sempre verdadeiros e com autorização. Depoimento de alguém parecido com o cliente vale mais que o de um famoso.
+o que é escassez | como usar o gatilho da urgência | últimas unidades funciona => Escassez: damos mais valor ao que pode acabar. Só funciona a longo prazo se for verdade: estoque real, data real, vagas reais. Contador falso e «últimas unidades» mentirosas são propaganda enganosa e destroem a confiança.
+o que é reciprocidade | por que dar amostra grátis | por que dar algo de graça ajuda a vender => Reciprocidade: quem recebe algo útil tende a querer retribuir. Dê primeiro: uma dica que resolve, uma amostra, um guia. Tem de ser útil mesmo e sem cobrança depois.
+o que é autoridade nas vendas | como parecer especialista | como mostrar que entendo do assunto => Autoridade: confiamos em quem mostra que sabe. Ensine em público, mostre bastidores, resultados, experiência e certificados reais. Explicar bem vale mais que dizer «sou o melhor».
+o que é afinidade | por que compramos de quem gostamos | como criar conexão com o cliente => Afinidade: compramos mais de quem gostamos e de quem é parecido com a gente. Mostre a pessoa por trás da loja, conte a sua história de verdade, use as palavras do cliente e escute mais do que fala.
+o que é compromisso e coerência | por que pedir um pequeno sim | gatilho do compromisso => Compromisso e coerência: depois de um passo pequeno, tendemos a continuar na mesma direção. Comece com algo fácil, como responder uma pergunta, entrar na lista ou testar, e só depois faça a oferta.
+o que é aversão à perda | por que o medo de perder vende | mostrar o que a pessoa perde => Aversão à perda: perder dói mais do que ganhar o mesmo tanto agrada (Kahneman e Tversky). Mostre com honestidade o que continua custando deixar o problema como está. Não invente medo nem exagere o risco.
+o que é ancoragem de preço | por que mostrar o preço maior primeiro | de por quanto no preço => Ancoragem: o primeiro número que a pessoa vê vira a régua dos outros. Mostre a opção completa antes da básica ou o custo de não resolver. O preço «de» precisa ter sido cobrado de verdade.
+o que é o gatilho da curiosidade | como prender a atenção no começo | como fazer um bom gancho => Curiosidade: uma pergunta aberta incomoda até ser respondida. Comece com algo que a pessoa quer saber («por que sua planta morre mesmo com água?») e entregue a resposta. Gancho que promete e não cumpre afasta.
+por que oferecer garantia | como diminuir o risco para o cliente | garantia ajuda a vender => Garantia tira o risco das costas do cliente. Além dos 7 dias da lei, você pode dar mais prazo, troca fácil ou teste. Escreva de forma simples o que cobre e cumpra sem criar dificuldade.
+o que é unidade | por que criar uma comunidade | gatilho do pertencimento => Unidade: compramos de quem faz parte do mesmo grupo que nós (mães de primeira viagem, corredores, gente da mesma cidade). Fale do grupo com respeito e pertença a ele de verdade.
+como contar uma história para vender | o que é storytelling | histórias vendem => Storytelling: a gente lembra de história mais do que de lista. Use: alguém com um problema, o que tentou, o que mudou e como está hoje. Conte casos reais; se for exemplo inventado, avise.
+muita opção atrapalha a venda | quantas opções mostrar ao cliente | paradoxo da escolha => Opção demais pode travar a decisão. Mostre até três, diga para quem é cada uma e recomende uma.
+gatilho mental é manipulação | é errado usar gatilhos | como vender sem enganar => Depende do uso. Persuadir é ajudar alguém a decidir com informação verdadeira; manipular é esconder, mentir ou pressionar. Teste simples: se o cliente soubesse exatamente o que você está fazendo, ele ainda acharia justo?
+dá para fazer qualquer pessoa comprar qualquer produto | existe gatilho que vende tudo | como convencer qualquer um a comprar => Não. Nenhum gatilho vende qualquer coisa para qualquer pessoa. O que mais pesa é produto bom, público certo e oferta clara; o gatilho só ajuda quem já tem o problema a decidir. Forçar quem não precisa gera devolução e reclamação.
+qual gatilho usar em cada produto | quando usar cada gatilho | qual o melhor gatilho => Depende do que falta. Falta confiança: prova social, autoridade e garantia. Falta atenção: curiosidade ou o problema. Falta decisão: ancoragem, aversão à perda ou escassez verdadeira. Diga «crie um anúncio de …» e me conte o resultado: eu aprendo qual funciona com o seu público.
+fato: os sete princípios de persuasão de Robert Cialdini são reciprocidade, compromisso, prova social, afinidade, autoridade, escassez e unidade

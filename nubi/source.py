@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import math
 import re
 import threading
 import time
@@ -186,7 +187,7 @@ def _study(nubi, root: Path, max_per_topic: int, epochs: int) -> dict:
         with nubi.lock:
             old = {c["id"] for c in nubi.cards}
             fresh = [c for c in cards if c["id"] not in old]
-            nubi.cards = [c for c in nubi.cards if c["topic"] == "memoria"] + cards                     # fatos ensinados ficam; o resto vem da fonte atual
+            nubi.cards = [c for c in nubi.cards if c["topic"] == "memoria" or c["kind"] == "fato"] + cards                     # fatos ensinados ficam; o resto vem da fonte atual
         # conjunto de treino: poucos cartões por assunto (rápido), priorizando os mais informativos; só os novos se já estudou antes
         pool = fresh if old and len(fresh) < len(cards) else cards
         by: dict[str, list] = {}
@@ -242,6 +243,62 @@ def study_source(nubi, root=None, background: bool = False, max_cards_per_topic:
 
 
 # ------------------------------------------------------------------ recuperação
+ANDAIME = set(T.tokens("como qual quais quem quando quanto quantos quanta onde porque por que fazer faz faço fazendo posso pode poder devo deve "
+           "quero queria preciso tenho tem ter sei saber saiba dá dar jeito vale pena é são foi estou está meu minha seu sua uma um me ajuda fala explica explique diga "
+           "coisa alguma algum você vou vai isso esse essa boa bom bem melhor tudo nada muito muita oi mais não disse falou falar fico fica conta sobre", keep_stop=True))      # palavras que só montam a pergunta: quase não dizem o assunto
+
+
+class QuestionIndex:
+    """Índice das perguntas ensinadas (cartões com ``perguntas``): palavras com peso pela raridade, radicais e os sinônimos que você ensinou."""
+
+    def __init__(self, nubi):
+        self.syn = {}
+        for group in nubi.prefs.get("sinonimos", []):
+            toks = [t[0] for t in (T.tokens(w, keep_stop=True) for w in group) if t]
+            for t in toks:
+                self.syn[t] = toks[0]
+        self.cards = [c for c in nubi.cards if c.get("perguntas")]
+        self.q = [[self.feats(p) for p in c["perguntas"]] for c in self.cards]
+        self.doc = [set().union(*qs, self.feats(c["text"])) for c, qs in zip(self.cards, self.q)]
+        df: dict[str, int] = {}
+        for d in self.doc:
+            for f in d:
+                df[f] = df.get(f, 0) + 1
+        n = max(1, len(self.doc))
+        self.idf = {f: math.log((1 + n) / (0.5 + c)) for f, c in df.items()}
+        self.unk = math.log((1 + n) / 0.5)
+
+    def feats(self, text: str) -> set[str]:
+        toks = [self.syn.get(t, t) for t in T.tokens(text, keep_stop=True) if t not in T.STOP or t == "sem"]      # «sem estoque» e «sem pagar» mudam tudo
+        big = [t for t in toks if t not in ANDAIME]
+        return set(toks) | {a + "_" + b for a, b in zip(big, big[1:])} | {"p:" + t[:T.STEM] for t in toks if len(t) > T.STEM and t not in ANDAIME}
+
+    def w(self, f: str) -> float:
+        return self.idf.get(f, self.unk) * (0.15 if f in ANDAIME else 0.5 if f.startswith("p:") or "_" in f else 1.0)
+
+    def match(self, query: str, topics: list[str] | None = None) -> list[tuple[float, dict]]:
+        q = self.feats(query)
+        nq = sum(self.w(f) ** 2 for f in q) ** 0.5
+        tot = sum(self.w(f) for f in q)
+        out = []
+        for c, qs, d in zip(self.cards, self.q, self.doc):
+            if not tot or not q & d:
+                continue
+            cos = max(sum(self.w(f) ** 2 for f in q & p) / (nq * (sum(self.w(f) ** 2 for f in p) ** 0.5) or 1.0) for p in qs)
+            cover = sum(self.w(f) for f in q & d) / tot                      # quanto da sua pergunta aparece no texto (perguntas + resposta)
+            out.append(((0.65 * cos + 0.35 * cover) * (1.1 if topics and c["topic"] in topics else 1.0), c))
+        return sorted(out, key=lambda t: -t[0])
+
+
+def match_question(nubi, query: str, topics: list[str] | None = None) -> tuple[dict | None, float]:
+    """Cartão ensinado cuja pergunta mais se parece com a sua. Devolve (cartão, semelhança de 0 a 1)."""
+    key = (len(nubi.cards), nubi.cards[-1]["id"] if nubi.cards else "", len(nubi.prefs.get("sinonimos", [])))
+    if getattr(nubi, "_qidx_key", None) != key:
+        nubi._qidx, nubi._qidx_key = QuestionIndex(nubi), key
+    r = nubi._qidx.match(query, topics)
+    return (r[0][1], min(1.0, r[0][0])) if r else (None, 0.0)
+
+
 def search(nubi, query: str, topics: list[str] | None = None, k: int = 3) -> list[dict]:
     """Cartões mais próximos da pergunta (TF-IDF), com bônus para os assuntos que a rede indicou."""
     q = T.features(query)

@@ -24,6 +24,10 @@ ARROW = re.compile(r"^\s*(.+?)\s*(=>|->|→)\s*(.+?)\s*$")
 FACT = re.compile(r"^\s*(?:fato|fact|saiba que|aprenda que)\s*:?\s+(.+?)\s*$", re.I)
 
 
+SYN = re.compile(r"^\s*sin[oô]nimos\s*:\s*(.+)$", re.I)
+TOPIC = re.compile(r"^\s*assunto\s*:\s*([\w-]+)\s*(?:\|\s*(.+?))?\s*$", re.I)
+
+
 def parse_benchmark(text: str) -> list[tuple[str, str]]:
     """Arquivo de benchmark: «frase -> rótulo» por linha (``#`` é comentário). Devolve [(frase, rótulo)]."""
     out = []
@@ -58,6 +62,26 @@ def run_benchmark(n, items: list[tuple[str, str]]) -> dict:
             wrong.append({"text": t[:70], "should": lab, "got": full, "confidence": round(th["confidence"], 2)})
     return {"n": len(use), "skipped": len(items) - len(use), "net": round(net_ok / len(use), 3), "full": round(full_ok / len(use), 3), "wrong": wrong,
             "sure": sure, "sure_ok": sure_ok, "sure_acc": round(sure_ok / sure, 3) if sure else None}
+
+
+def run_questions(n, items: list[tuple[str, str]]) -> dict:
+    """Perguntas novas → a pergunta ensinada que deveria responder. Mede a decisão completa (rede + busca), sem alterar a Nubi."""
+    from . import source as S
+    from .actions import min_confidence, takes_taught
+    ok, answered, errors = 0, 0, []
+    last = n.last
+    for q, want in items:
+        th = n.think(q, kinds=("intent", "topic", "custom"), record=False)
+        low = th["confidence"] < min_confidence(th["kind"])
+        c, sim = S.match_question(n, q, [th["label"][6:]] if not low and th["label"].startswith("topic:") else None)
+        use = c is not None and takes_taught(th, low, sim)
+        answered += use
+        if use and c["title"] == want:
+            ok += 1
+        else:
+            errors.append((q, want, (c["title"] if use else th["label"] if not low else "não sei"), round(sim, 2)))
+    n.last = last
+    return {"n": len(items), "ok": ok, "answered": answered, "errors": errors}
 
 
 def evaluate(n, bench: Path | str | None = None) -> dict:
@@ -119,11 +143,20 @@ def format_eval(r: dict) -> str:
 
 
 def parse_lessons(text: str) -> list[tuple[str, str, str]]:
-    """Linhas do arquivo → (tipo, frase, alvo). Tipos: ``pair`` (frase, resposta/intenção) e ``fact`` (fato, '')."""
+    """Linhas do arquivo → (tipo, frase, alvo). Tipos: ``pair`` (frase, resposta/intenção), ``fact`` (fato, '') e ``topic`` (id, nome): as linhas
+    depois de «assunto: id | nome» pertencem àquele assunto («assunto: -» volta ao normal)."""
     out = []
     for line in text.splitlines():
         line = line.strip().lstrip("﻿")
         if not line or line.startswith("#"):
+            continue
+        m = SYN.match(line)
+        if m:
+            out.append(("syn", m.group(1), ""))
+            continue
+        m = TOPIC.match(line)
+        if m:
+            out.append(("topic", m.group(1).lower(), (m.group(2) or "").strip()))
             continue
         m = FACT.match(line)
         if m and (re.match(r"^\s*(?:fato|fact)\s*:", line, re.I) or not ARROW.match(line)):      # «fato: …» é sempre fato, mesmo que cite «=>» ou «->» de exemplo
@@ -142,15 +175,32 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
     from .actions import INTENT_ALIASES, _slug
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     lessons = parse_lessons(text)
-    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "variants": 0, "facts": 0, "cards": 0, "skipped": [], "seconds": 0.0}
+    got = {"ok": True, "lines": len(lessons), "answers": 0, "intents": 0, "variants": 0, "facts": 0, "cards": 0, "topic_cards": 0, "skipped": [], "seconds": 0.0}
     t0 = time.time()
     existing = {l["name"]: l["kind"] for l in n.labels if l["kind"] in ("intent", "custom", "topic")}
+    topic = ""
     with n.lock:
         for kind, phrase, target in lessons:
+            if kind == "syn":
+                got["lines"] -= 1
+                group, all_ = [w.strip() for w in phrase.split(",") if w.strip()], n.prefs.setdefault("sinonimos", [])
+                if len(group) > 1 and group not in all_:
+                    all_[:] = [g for g in all_ if g[0] != group[0]] + [group]          # mesma palavra principal: atualiza o grupo
+                continue
+            if kind == "topic":
+                topic = "" if phrase == "-" else phrase
+                got["lines"] -= 1
+                if topic:
+                    n.prefs.setdefault("assuntos", {})[topic] = target or topic
+                continue
+            if kind == "fact" and len(T.tokens(phrase)) < 2:
+                got["skipped"].append(phrase[:40])
+                continue
+            if topic and T.norm(target).strip(" .!") not in INTENT_ALIASES and target not in existing:      # dentro de um assunto nada gasta rótulo próprio
+                n.store_topic(topic, [q.strip() for q in phrase.split("|") if q.strip()] if kind == "pair" else [], target or phrase)
+                got["topic_cards" if kind == "pair" else "facts"] += 1
+                continue
             if kind == "fact":
-                if len(T.tokens(phrase)) < 2:
-                    got["skipped"].append(phrase[:40])
-                    continue
                 n.cards.append({"id": f"fato{len(n.cards)}{int(time.time() * 1000)}", "topic": "memoria", "kind": "fato", "title": phrase[:60], "text": phrase, "ref": "ensinado por você"})
                 n._learn_vocab(phrase)
                 if n.has_room("topic:memoria"):
@@ -180,6 +230,8 @@ def teach_file(n, path: Path, passes: int = 3) -> dict:
 
 def format_teach(r: dict) -> str:
     s = f"📚 Lição lida: {r['lines']} linhas → {r['answers']} respostas, {r['intents']} intenções, {r.get('variants', 0)} variações de respostas já ensinadas, {r['facts']} fatos ({r['seconds']} s)."
+    if r.get("topic_cards"):
+        s += f" {r['topic_cards']} perguntas e respostas entraram em assuntos (não gastam rótulo: a rede aprende o assunto e a busca acha a resposta)."
     if r.get("cards"):
         s += f" {r['cards']} resposta(s) foram para a memória de textos porque os rótulos da rede acabaram (a busca as acha por palavras parecidas)."
     if r["skipped"]:

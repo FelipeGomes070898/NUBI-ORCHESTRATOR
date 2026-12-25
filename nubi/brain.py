@@ -107,6 +107,22 @@ class Nubi:
             self._learn_vocab(phrase + " " + response)
             self.stats["taught_as_card"] = self.stats.get("taught_as_card", 0) + 1
 
+    def store_topic(self, topic: str, questions: list[str], answer: str) -> None:
+        """Conhecimento de um assunto ensinado: o texto vira cartão, achado pelas perguntas (``source.match_question``) na hora.
+
+        A rede só ganha o rótulo do ASSUNTO (um para todas as perguntas), guarda o padrão de picos da pergunta na memória (sem mexer nas sinapses) e aprende a reconhecê-lo no próximo aprendizado forçado (``force.curriculum``
+        usa a primeira forma de cada pergunta). Medido: ensinar 168 perguntas direto nas sinapses derrubava o acerto antigo de 74 % para 13 % até o
+        ``--force``; e mudar a contagem de palavras (``df``) ou treinar todas as formas ainda deixava as intenções antigas piores depois dele."""
+        with self.lock:
+            title = questions[0] if questions else answer[:60]
+            self.cards = [c for c in self.cards if not (c.get("kind") == "fato" and c["topic"] == topic and c["title"] == title)]       # reensinar atualiza
+            self.cards.append({"id": f"{topic}{len(self.cards)}{int(time.time() * 1000)}", "topic": topic, "kind": "fato", "title": title, "text": answer,
+                               "perguntas": list(questions), "ref": "ensinado por você"})
+            if self.has_room("topic:" + topic):
+                self.add_label("topic:" + topic, "topic", self.prefs.get("assuntos", {}).get(topic, topic))
+                self._remember_sig(self._sig(self.net.run(self.encode(title if questions else answer, {})[0], learn=False, steps=STEPS)["counts"]), "topic:" + topic)
+            self.stats["taught"] += 1
+
     def label_neurons(self, i: int) -> np.ndarray:
         return np.arange(self.net.out0 + i * self.npl, self.net.out0 + (i + 1) * self.npl)
 

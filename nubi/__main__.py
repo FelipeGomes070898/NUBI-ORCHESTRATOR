@@ -19,6 +19,7 @@ def main(argv=None) -> int:
     ap.add_argument("--train", nargs="?", const="", default=None, metavar="PASTA", help="treino completo: estuda a pasta (padrão: este projeto), força o aprendizado, treina a linguagem e avalia")
     ap.add_argument("--rebuild", action="store_true", help="recria a rede do zero e reensina tudo que ela sabia (use depois de mudar a codificação do texto ou as frases de fábrica) e sai")
     ap.add_argument("--synapses", type=int, default=7000, help="mínimo de sinapses ao criar a Nubi pela 1ª vez (a densidade sobe até chegar lá)")
+    ap.add_argument("--somar", type=int, default=0, metavar="N", help="cria N sinapses oculta→saída de uma vez (onde há co-atividade) e sai")
     ap.add_argument("--crescer", type=float, default=0.0, metavar="MINUTOS", help="deixa a Nubi aumentar/podar as próprias conexões por reforço durante MINUTOS (só aceita o que melhora) e sai")
     ap.add_argument("--sessao", type=float, default=0.0, metavar="MINUTOS", help="sessão de treino cronometrada: tenta variações e só aceita o que melhora (use com --bench, --cego, --corpus, --log) e sai")
     ap.add_argument("--bench", default="", metavar="ARQUIVO", help="frases inéditas «frase -> rótulo» usadas para ESCOLHER o que a sessão aceita")
@@ -45,6 +46,13 @@ def main(argv=None) -> int:
     if a.force:
         from .force import format_report
         print(format_report(n.force()))
+        return 0
+    if a.somar > 0:
+        from .crescimento import somar
+        from .force import curriculum
+        k = somar(n, a.somar, curriculum(n))
+        n.save()
+        print(f"Criei {k} sinapses: agora são {n.net.synapses}. Rode --force para treiná-las e --eval para conferir se ajudou.")
         return 0
     if a.crescer > 0:
         from .sessao import sessao

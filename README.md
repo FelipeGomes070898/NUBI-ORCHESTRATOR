@@ -91,6 +91,35 @@ Tudo local; microfone/câmera só ligam quando você pede, uma vez; nenhuma foto
 O descritor de rosto padrão (LBP) é simples: serve para um dono em luz parecida e é só um palpite (com `pip install face_recognition` fica bem melhor). Quando você comprar a câmera, diga «diagnóstico dos sentidos».
 Voz, câmera e microfone só foram testados com aparelhos simulados.
 
+## Vende na internet (novo)
+
+`licoes/vendas.txt` ensina a ela como a internet funciona, como vender online e por que as pessoas compram (56 perguntas com várias formas cada). No chat:
+
+* «como vender na internet», «o que é prova social», «o cliente disse que está caro»… responde com o que aprendeu. Se a pergunta só se parece com uma ensinada, ela diz como entendeu; se está em dúvida, mostra as três mais próximas.
+* «crie um anúncio de caneca térmica por R$ 60 para quem trabalha fora, mantém o café quente por 6 horas»: rascunho com um gatilho. O que só você sabe fica entre [colchetes]; ela não inventa depoimento, estoque nem prazo.
+* «teve 200 visitas e 4 vendas», «vendeu», «não vendeu»: **aprendizado por reforço** (amostragem de Thompson) de qual gatilho funciona com o seu público. «Qual gatilho vende mais?» mostra o placar e avisa quando há poucos dados.
+* «calcule o lucro: custo 20, preço 60, taxa 15%, frete 5, anúncio 8»: lucro, margem e o máximo a gastar em anúncio.
+
+**Ensinar um assunto inteiro.** Num arquivo de lições, depois de `assunto: id | Nome` cada linha `pergunta | outra forma => resposta` vira um texto achado pela pergunta, e o assunto inteiro gasta **um** dos 50 rótulos da rede.
+`sinonimos: zap, whatsapp, wpp` diz quais palavras valem o mesmo. A rede só aprende a reconhecer o assunto no próximo treino; ensinar não mexe nas sinapses, porque ensinar 168 perguntas direto nelas derrubou o acerto antigo de 74 % para 13 %.
+
+**Criar sinapses de uma vez**: `python -m nubi --somar 3000` ou «aumente suas sinapses em 3000». Elas precisam de treino para servir.
+
+Resultado medido (cérebro desta pasta, 72.501 sinapses, +3.089 em relação ao anterior; semente escolhida pelo conjunto de ajuste, exigindo humor ≥ 80 %):
+
+| medida | antes | depois |
+|---|---|---|
+| vendas, frases de ajuste (`licoes/benchmark_vendas.txt`) | 0/20 | 14/20 |
+| vendas, frases **cegas** | 0/22 | 8/22 (respondeu 12; nas outras 10 não respondeu com uma lição) |
+| conjunto de ajuste geral | 66,7 % | 69,7 % |
+| conjunto cego geral (36 frases) | 63,9 % | 58,3 % (2 frases a menos) |
+| humor | 86 % | 86 % |
+
+Ou seja: ela responde bem ao que foi ensinado e a frases próximas; perguntas feitas com palavras bem diferentes ainda escapam. O remédio é acrescentar formas de perguntar e sinônimos em `licoes/vendas.txt`.
+
+**Milhões de sinapses?** Com 800 neurônios o máximo físico é 359.400, e com 1000 (o limite do código) é 561.750. Uma rede experimental de 2000 neurônios e 1,2 milhão de sinapses levou 789 ms por frase, contra 55 ms na atual, e teria de ser treinada do zero.
+Nas medidas daqui, sinapse a mais sozinha não aumentou acertos: exemplos e treino aumentaram.
+
 ## Aprendizado forçado e linguagem neural (novo)
 
 **Aprendizado forçado** (`nubi/force.py`). O ensino normal mostra cada exemplo poucas vezes; com muita coisa ensinada um exemplo corrigido estraga outro.
